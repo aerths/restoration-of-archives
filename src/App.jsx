@@ -15,7 +15,7 @@ const sliderInfo = {
   light: { label: 'Свет', icon: '☀️' },
 };
 
-const initialSettings = { temperature: 50, humidity: 50, light: 25 };
+const initialSettings = { temperature: 0, humidity: 0, light: 0 };
 const stageOneDamageInfo = {
   temperature: { kind: 'deformation', name: 'деформация', position: [13, 67], affectsText: false },
   humidity: { kind: 'stain', name: 'пятно', position: [83, 22], affectsText: true },
