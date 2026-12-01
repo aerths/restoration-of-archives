@@ -50,9 +50,9 @@
     right: 22px;
     bottom: 88px;
     width: min(390px, calc(100vw - 32px));
-    max-height: min(72vh, 560px);
+    max-height: calc(100dvh - 96px);
     padding: 24px 24px 20px;
-    overflow-y: auto;
+    overflow: hidden;
     border: 1px solid #bda782;
     border-radius: 7px;
     background: #f7f0e3;
@@ -214,4 +214,38 @@
 .help-guide-panel ol,
 .help-guide-panel .eyebrow {
     color: #f1fbff !important;
+}
+
+.help-guide-panel {
+    padding: clamp(12px, 2vh, 24px);
+}
+
+.help-guide-panel ol {
+    gap: clamp(5px, 1vh, 12px);
+    margin-top: clamp(8px, 1.5vh, 18px);
+    font-size: clamp(.62rem, 1.5vh, .88rem);
+    line-height: 1.25;
+}
+
+@media (max-height: 500px) {
+    .help-guide-panel {
+        right: 10px;
+        bottom: 64px;
+        max-height: calc(100dvh - 74px);
+        padding: 8px 12px;
+    }
+
+    .help-guide-panel h2 {
+        font-size: 1rem;
+    }
+
+    .help-guide-panel ol {
+        gap: 3px;
+        margin-top: 5px;
+        font-size: .62rem;
+    }
+
+    .help-guide-panel::after {
+        display: none;
+    }
 }

@@ -10,7 +10,7 @@ export function DefectMarker({ damage, onClick, onDrop }) {
 
   return (
     <button
-      className={`defect-marker defect-${damage.kind} ${damage.source === 'stage1' ? 'marker-stage1' : ''} ${damage.status === 'softened' ? 'is-softened' : ''}`}
+      className={`defect-marker defect-${damage.kind} ${damage.source === 'stage1' ? 'marker-stage1' : ''} ${damage.status === 'softened' ? 'is-softened' : ''} ${damage.error ? 'has-error' : ''} ${damage.repaired ? 'is-repaired' : ''}`}
       style={{ left: `${left}%`, top: `${top}%` }}
       type="button"
       disabled={isRemoved || (!onClick && !onDrop)}
@@ -39,12 +39,12 @@ export function DocumentCanvas({
   onToolDrop,
   showRemoved = false,
 }) {
-  const visibleDamages = damages.filter((damage) => showRemoved || damage.status !== 'removed');
+  const visibleDamages = damages.filter((damage) => showRemoved || damage.status !== 'removed' || damage.repaired);
 
   return (
     <div className="stage2-document-canvas">
       <img src={image || document.img} alt={`Документ «${document.title}»`} />
-      {cleanImage && damages.filter((damage) => damage.status === 'removed').map((damage) => {
+      {cleanImage && damages.filter((damage) => damage.status === 'removed' && !damage.repaired).map((damage) => {
         const x = damage.x ?? damage.position?.[0] ?? 50;
         const y = damage.y ?? damage.position?.[1] ?? 50;
         const radius = damage.radius || 4;
@@ -75,20 +75,6 @@ export function DocumentCanvas({
         />
       ))}
     </div>
-  );
-}
-
-function DamageLegend({ hasStageOneDamages = false }) {
-  return (
-    <aside className="damage-legend" aria-label="Условные обозначения">
-      <h3>Условные обозначения</h3>
-      <ul>
-        <li><span className="legend-dot legend-yellow" />Жёлтые кружки — засохший клей</li>
-        <li><span className="legend-dot legend-gray" />Серые кружки — торчащие нитки</li>
-        <li><span className="legend-dot legend-white" />Белые кружки — разрыв или утрата бумаги</li>
-        {hasStageOneDamages && <li><span className="legend-dot legend-red" />Красные точки — повреждения, полученные из-за настроек на Этапе 1</li>}
-      </ul>
-    </aside>
   );
 }
 
@@ -170,36 +156,6 @@ export function InitialPhotoStep({ session, onCapture }) {
   );
 }
 
-export function InkTestStep({ session, onTest }) {
-  return (
-    <section className="restoration-step">
-      <StepHeading
-        eyebrow="Шаг 2 · тест чернил"
-        title="Проверьте растворимость чернил"
-        description="Проба помогает определить, допустима ли локальная обработка водой."
-      />
-      <div className="ink-test-card">
-        <div className="test-drop" aria-hidden="true">H2O</div>
-        <div>
-          <p className="card-kicker">Бумага: {session.document.paperType}</p>
-          <h3>Проба на незаметном участке</h3>
-          <p>Тип бумаги влияет на результат: современные чернила обычно устойчивы, старые могут растворяться.</p>
-          {session.inkSoluble === null ? (
-            <button className="archive-button" type="button" onClick={onTest}>Провести тест</button>
-          ) : (
-            <div className={`test-result ${session.inkSoluble ? 'is-risky' : 'is-safe'}`} role="status">
-              <strong>{session.inkSoluble ? 'Чернила растворяются в воде' : 'Чернила устойчивы к воде'}</strong>
-              <span>{session.inkSoluble
-                ? 'Водные методы заблокированы. Вы сможете выбрать рискованную стратегию с фиксативом, но вода может размыть текст.'
-                : 'Водная обработка доступна при осторожном применении.'}</span>
-            </div>
-          )}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 export function DryCleaningStep({ session, selectedTool, onSelectTool, onApplyTool }) {
   const tools = repairTools.filter((tool) => tool.effects.dry);
   const remaining = session.damages.filter((damage) => dryKinds.includes(damage.kind) && damage.status !== 'removed');
@@ -207,9 +163,9 @@ export function DryCleaningStep({ session, selectedTool, onSelectTool, onApplyTo
   return (
     <section className="restoration-step">
       <StepHeading
-        eyebrow="Шаг 3 · сухая очистка"
+        eyebrow="Шаг 2 · сухая очистка"
         title="Уберите поверхностные загрязнения"
-        description="Выберите подходящий инструмент, затем нажмите на метку. Неверная пара оставит новый дефект."
+        description="Выберите подходящий инструмент, затем нажмите на метку. Ошибка подсветит выбранное повреждение красным цветом."
       />
       <div className="work-area">
         <div className="work-document-panel">
@@ -225,56 +181,9 @@ export function DryCleaningStep({ session, selectedTool, onSelectTool, onApplyTo
         <aside className="tool-side-panel">
           <h3>Инструменты</h3>
           <ToolPalette tools={tools} selectedTool={selectedTool} onSelect={onSelectTool} />
-          <DamageLegend hasStageOneDamages={session.damages.some((damage) => damage.source === 'stage1')} />
           <p className="interaction-hint">Сначала выберите инструмент, затем нажмите на соответствующую точку.</p>
         </aside>
       </div>
-    </section>
-  );
-}
-
-export function StrategyStep({ session, onChoose }) {
-  const strategies = [
-    {
-      id: 'dry',
-      title: 'Только сухие методы',
-      description: 'Самый бережный путь для особо ценных документов. Не требует контакта чернил с водой.',
-      note: session.document.category === 'ОЦД' ? 'Рекомендовано для ОЦД · бонус к оценке' : 'Безопасный вариант без водной обработки',
-    },
-    {
-      id: 'water',
-      title: 'Фиксатив и водная обработка',
-      description: 'Укрепить чернила фиксативом, затем использовать влажную салфетку и другие водные методы.',
-      note: session.inkSoluble ? 'Риск: тест показал растворимость, вода может размыть текст' : 'Подходит для устойчивых чернил',
-    },
-  ];
-
-  return (
-    <section className="restoration-step">
-      <StepHeading
-        eyebrow="Шаг 4 · стратегия"
-        title="Выберите план реставрации"
-        description="Решение определит доступность водных инструментов и повлияет на итоговую оценку."
-      />
-      <div className="strategy-grid">
-        {strategies.map((strategy) => (
-          <button
-            className={`strategy-card ${session.strategy === strategy.id ? 'is-selected' : ''}`}
-            type="button"
-            key={strategy.id}
-            aria-pressed={session.strategy === strategy.id}
-            onClick={() => onChoose(strategy.id)}
-          >
-            <span className="strategy-number">{strategy.id === 'dry' ? '01' : '02'}</span>
-            <strong>{strategy.title}</strong>
-            <span>{strategy.description}</span>
-            <em>{strategy.note}</em>
-          </button>
-        ))}
-      </div>
-      {session.strategy === 'water' && session.inkSoluble && (
-        <p className="warning-note" role="alert">Тест показал растворимость. Фиксатив не отменяет риск: при контакте с водой текст может размыться.</p>
-      )}
     </section>
   );
 }
@@ -288,7 +197,7 @@ export function PaperRepairStep({ session, selectedTool, onSelectTool, onApplyTo
   return (
     <section className="restoration-step">
       <StepHeading
-        eyebrow="Шаг 5 · восстановление бумаги"
+        eyebrow="Шаг 3 · восстановление бумаги"
         title="Обработайте повреждения основы"
         description="Перетащите инструмент на метку или выберите его нажатием и затем нажмите на дефект."
       />
@@ -307,14 +216,10 @@ export function PaperRepairStep({ session, selectedTool, onSelectTool, onApplyTo
         <aside className="tool-side-panel">
           <h3>Палитра реставратора</h3>
           <ToolPalette tools={tools} selectedTool={selectedTool} onSelect={onSelectTool} disabledTools={disabledTools} />
-          <DamageLegend hasStageOneDamages={session.damages.some((damage) => damage.source === 'stage1')} />
           {session.strategy !== 'water' && (
-            <p className="warning-note compact-note">Салфетка недоступна при сухой стратегии. Чтобы работать с клеем водой, вернитесь к стратегии и выберите водный метод.</p>
+            <p className="warning-note compact-note">Влажная салфетка недоступна при сухой обработке.</p>
           )}
-          {session.inkSoluble && session.strategy === 'water' && (
-            <p className="warning-note compact-note">При первом применении воды будет добавлено повреждение «размытие текста».</p>
-          )}
-          {canLeaveGlue && <p className="interaction-hint">При сухой стратегии клей останется на месте. Можно продолжить без водной обработки.</p>}
+          {canLeaveGlue && <p className="interaction-hint">При сухой обработке клей останется на месте. Можно продолжить без влажной обработки.</p>}
         </aside>
       </div>
     </section>
@@ -350,7 +255,7 @@ export function DryingStep({ onWrongTool, onDryComplete }) {
   return (
     <section className="restoration-step">
       <StepHeading
-        eyebrow="Шаг 6 · сушка"
+        eyebrow="Шаг 4 · сушка"
         title="Высушите документ без нагрева"
         description="Положите документ под фильтровальную бумагу с небольшим грузом. Фен и утюг запрещены."
       />
@@ -383,7 +288,7 @@ export function FinalPhotoStep({ session, readability, onCapture }) {
     return (
       <section className="restoration-step">
         <StepHeading
-          eyebrow="Шаг 7 · итоговая фотофиксация"
+          eyebrow="Шаг 5 · итоговая фотофиксация"
           title="Сохраните результат реставрации"
           description="Сделайте второй снимок. Он будет сопоставлен с неизменённым исходным состоянием."
         />
@@ -406,7 +311,7 @@ export function FinalPhotoStep({ session, readability, onCapture }) {
   return (
     <section className="restoration-step">
       <StepHeading
-        eyebrow="Шаг 7 · сравнение снимков"
+        eyebrow="Сравнение и оценка"
         title="До и после реставрации"
         description="Исходный снимок сохранён отдельно. Чистое изображение документа показывается, если оно есть в архивных данных."
       />

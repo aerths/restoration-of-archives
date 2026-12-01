@@ -57,7 +57,6 @@ const stageTwoDocuments = [
       { id: 'dust-1', kind: 'dust', name: 'Пыль', position: [23, 23], affectsText: true },
       { id: 'dirt-1', kind: 'dirt', name: 'Загрязнение', position: [79, 45], affectsText: true },
       { id: 'crust-1', kind: 'crust', name: 'Жёсткий нарост', position: [69, 78], affectsText: false },
-      { id: 'glue-1', kind: 'glue', name: 'Засохший клей', position: [21, 81], affectsText: false },
       { id: 'thread-1', kind: 'thread', name: 'Торчащая нитка', position: [88, 66], affectsText: false },
       { id: 'tear-1', kind: 'tear', name: 'Разрыв', position: [52, 52], affectsText: true },
       { id: 'loss-1', kind: 'loss', name: 'Утрата бумаги', position: [10, 17], affectsText: true },

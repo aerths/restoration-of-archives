@@ -7,9 +7,7 @@ import {
   DryingStep,
   FinalPhotoStep,
   InitialPhotoStep,
-  InkTestStep,
   PaperRepairStep,
-  StrategyStep,
   DocumentCanvas,
   dryKinds,
   paperKinds,
@@ -18,9 +16,7 @@ import './StageTwo.css';
 
 const stepNames = [
   'Фотофиксация',
-  'Тест чернил',
   'Сухая очистка',
-  'Стратегия',
   'Восстановление бумаги',
   'Сушка',
   'Итоговый снимок',
@@ -44,6 +40,7 @@ function createSession(result) {
     source: 'stage1',
     secondary: true,
   }));
+  const requiredStrategy = result.document.id === 2 ? 'water' : result.document.id === 5 ? 'dry' : null;
 
   return {
     document: result.document,
@@ -51,36 +48,11 @@ function createSession(result) {
     damages: [...originalDamages, ...inheritedDamages],
     originalSnapshot: null,
     finalSnapshot: null,
-    inkSoluble: null,
-    strategy: null,
-    waterUsed: false,
-    waterBlurAdded: false,
+    strategy: requiredStrategy,
     dried: false,
     mistakes: 0,
     correctActions: 0,
     nextDamageId: 1,
-  };
-}
-
-function appendSecondaryDamage(session, name, kind = 'secondary') {
-  const positions = [[52, 35], [39, 67], [72, 57], [28, 48], [63, 24]];
-  const position = positions[(session.nextDamageId - 1) % positions.length];
-  const damage = {
-    id: `secondary-${session.nextDamageId}`,
-    kind,
-    name,
-    position,
-    affectsText: true,
-    status: 'active',
-    source: 'secondary',
-    secondary: true,
-  };
-
-  return {
-    ...session,
-    damages: [...session.damages, damage],
-    mistakes: session.mistakes + 1,
-    nextDamageId: session.nextDamageId + 1,
   };
 }
 
@@ -216,8 +188,9 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
   const [activeDocument, setActiveDocument] = useState(0);
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedTool, setSelectedTool] = useState(null);
-  const isResults = stepIndex === 7;
+  const isResults = stepIndex === 5;
   const session = sessions[activeDocument];
+  const documentIsFailed = session?.mistakes >= 2;
 
   const updateSession = (updater) => {
     setSessions((current) => current.map((item, index) => (
@@ -233,37 +206,35 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
     updateSession((current) => {
       const target = current.damages.find((damage) => damage.id === damageId);
       if (!target || target.status === 'removed') return current;
-      let next = current;
-
-      if (phase === 'paper' && toolId === 'water-cloth') {
-        if (current.inkSoluble && current.strategy !== 'water') return current;
-        next = { ...next, waterUsed: true };
-        if (current.inkSoluble && !current.waterBlurAdded) {
-          next = appendSecondaryDamage(next, 'Размытие текста', 'blur');
-          next.waterBlurAdded = true;
-        }
-      }
-
-      const nextTarget = next.damages.find((damage) => damage.id === damageId);
-      if (effect.prepares === nextTarget.kind && nextTarget.status === 'active') {
+      if (effect.prepares === target.kind && target.status === 'active') {
         return {
-          ...next,
-          correctActions: next.correctActions + 1,
-          damages: next.damages.map((damage) => damage.id === damageId ? { ...damage, status: 'softened' } : damage),
+          ...current,
+          correctActions: current.correctActions + 1,
+          damages: current.damages.map((damage) => damage.id === damageId
+            ? { ...damage, status: 'softened', error: false }
+            : damage),
         };
       }
 
-      const matches = effect.removes?.includes(nextTarget.kind)
-        && (!effect.requires || nextTarget.status === effect.requires);
+      const matches = effect.removes?.includes(target.kind)
+        && (!effect.requires || target.status === effect.requires);
       if (matches) {
         return {
-          ...next,
-          correctActions: next.correctActions + 1,
-          damages: next.damages.map((damage) => damage.id === damageId ? { ...damage, status: 'removed' } : damage),
+          ...current,
+          correctActions: current.correctActions + 1,
+          damages: current.damages.map((damage) => damage.id === damageId
+            ? { ...damage, status: 'removed', repaired: true, error: false }
+            : damage),
         };
       }
 
-      return appendSecondaryDamage(next, effect.errorDamage);
+      return {
+        ...current,
+        mistakes: current.mistakes + 1,
+        damages: current.damages.map((damage) => damage.id === damageId
+          ? { ...damage, error: true }
+          : damage),
+      };
     });
   };
 
@@ -286,19 +257,16 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
     },
   }));
 
-  const runInkTest = () => {
-    updateSession((current) => ({ ...current, inkSoluble: false }));
-  };
-
-  const chooseStrategy = (strategy) => updateSession((current) => ({ ...current, strategy }));
-
   const markDried = () => updateSession((current) => ({
     ...current,
     dried: true,
     correctActions: current.correctActions + 1,
   }));
 
-  const damageFromDrying = (name) => updateSession((current) => appendSecondaryDamage(current, name, 'deformation'));
+  const damageFromDrying = () => updateSession((current) => ({
+    ...current,
+    mistakes: current.mistakes + 1,
+  }));
 
   const paperDefects = session?.damages.filter((damage) => paperKinds.includes(damage.kind) && !damage.secondary) || [];
   const activePaperDefects = paperDefects.filter((damage) => damage.status !== 'removed');
@@ -306,9 +274,7 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
   const dryDefects = session?.damages.filter((damage) => dryKinds.includes(damage.kind) && !damage.secondary) || [];
   const canContinue = session && [
     Boolean(session.originalSnapshot),
-    session.inkSoluble !== null,
     dryDefects.every((damage) => damage.status === 'removed'),
-    Boolean(session.strategy),
     activePaperDefects.length === 0 || canSkipGlueWithDryPlan,
     session.dried,
     Boolean(session.finalSnapshot),
@@ -316,40 +282,43 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
 
   const advanceStep = () => {
     setSelectedTool(null);
-    if (stepIndex === 6) {
+    if (stepIndex === 4) {
       if (activeDocument < sessions.length - 1) {
         setActiveDocument((current) => current + 1);
         setStepIndex(0);
       } else {
-        setStepIndex(7);
+        setStepIndex(5);
       }
       return;
     }
     setStepIndex((current) => current + 1);
   };
 
+  const retryDocument = () => {
+    setSessions((current) => current.map((item, index) => (
+      index === activeDocument ? createSession(results[index]) : item
+    )));
+    setStepIndex(0);
+    setSelectedTool(null);
+  };
+
   if (!session && !isResults) {
     return (
       <main className="page-shell stage-two-shell">
-        <p className="eyebrow">Этап 2 · реставрация документа</p>
-        <h1>Нет документов для реставрации</h1>
-        <button className="back-link" type="button" onClick={onBack}>Вернуться к условиям хранения</button>
+        <button className="back-link" type="button" onClick={onExit}>← Вернуться к выбору</button>
         <HelpGuide stage="restoration" stepIndex={0} />
       </main>
     );
   }
 
-  const progressTotal = sessions.length * 7 + 1;
-  const progressValue = isResults ? progressTotal : activeDocument * 8 + stepIndex;
+  const progressTotal = sessions.length * 6 - 1;
+  const progressValue = isResults ? progressTotal : activeDocument * 6 + stepIndex;
   const progressPercent = Math.round((progressValue / progressTotal) * 100);
 
   return (
     <main className="page-shell stage-two-shell">
       <header className="stage2-header">
-        <button className="back-link" type="button" onClick={onBack}>← Вернуться к условиям</button>
-        <p className="eyebrow">Этап 2 · реставрация документа</p>
-        <h1>{isResults ? 'Сравнение и оценка' : stepNames[stepIndex]}</h1>
-        {!isResults && <p className="stage2-document-title">Документ {activeDocument + 1} из {sessions.length} · {session.document.title}</p>}
+        <button className="back-link" type="button" onClick={onExit}>← Вернуться к выбору</button>
         <div className="stage2-progress" aria-label={`Выполнено ${progressPercent}%`}>
           <span style={{ width: `${progressPercent}%` }} />
         </div>
@@ -368,17 +337,15 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
       ) : (
         <>
           {stepIndex === 0 && <InitialPhotoStep session={session} onCapture={captureOriginal} />}
-          {stepIndex === 1 && <InkTestStep session={session} onTest={runInkTest} />}
-          {stepIndex === 2 && <DryCleaningStep session={session} selectedTool={selectedTool} onSelectTool={setSelectedTool} onApplyTool={applyDryTool} />}
-          {stepIndex === 3 && <StrategyStep session={session} onChoose={chooseStrategy} />}
-          {stepIndex === 4 && <PaperRepairStep session={session} selectedTool={selectedTool} onSelectTool={setSelectedTool} onApplyTool={applyPaperTool} />}
-          {stepIndex === 5 && <DryingStep onWrongTool={damageFromDrying} onDryComplete={markDried} />}
-          {stepIndex === 6 && <FinalPhotoStep session={session} readability={getTextReadability(session)} onCapture={captureFinal} />}
+          {stepIndex === 1 && <DryCleaningStep session={session} selectedTool={selectedTool} onSelectTool={setSelectedTool} onApplyTool={applyDryTool} />}
+          {stepIndex === 2 && <PaperRepairStep session={session} selectedTool={selectedTool} onSelectTool={setSelectedTool} onApplyTool={applyPaperTool} />}
+          {stepIndex === 3 && <DryingStep onWrongTool={damageFromDrying} onDryComplete={markDried} />}
+          {stepIndex === 4 && <FinalPhotoStep session={session} readability={getTextReadability(session)} onCapture={captureFinal} />}
           
-          {stepIndex < 7 && (
+          {stepIndex < 5 && (
             <footer className="stage2-action-bar">
-              <span>Шаг {stepIndex + 1} из 7 · документ {activeDocument + 1} из {sessions.length}</span>
-              <button className="archive-button" type="button" disabled={!canContinue} onClick={advanceStep}>
+              <span>Шаг {stepIndex + 1} из 5 · документ {activeDocument + 1} из {sessions.length}</span>
+              <button className="archive-button" type="button" disabled={!canContinue || documentIsFailed} onClick={advanceStep}>
                 Продолжить <span aria-hidden="true">→</span>
               </button>
             </footer>
@@ -386,6 +353,16 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
         </>
       )}
       <HelpGuide stage="restoration" stepIndex={stepIndex} />
+      {documentIsFailed && (
+        <div className="restoration-failure-backdrop">
+          <section className="restoration-failure-dialog" role="dialog" aria-modal="true" aria-labelledby="restoration-failure-title">
+            <p className="eyebrow">Документ повреждён</p>
+            <h2 id="restoration-failure-title">Вы испортили документ</h2>
+            <p>Вы допустили две ошибки. Попробуйте заново — исправления текущего документа будут сброшены.</p>
+            <button className="archive-button" type="button" onClick={retryDocument}>Попробовать заново</button>
+          </section>
+        </div>
+      )}
     </main>
   );
 }

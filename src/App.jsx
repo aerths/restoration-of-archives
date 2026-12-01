@@ -16,6 +16,7 @@ const sliderInfo = {
 };
 
 const initialSettings = { temperature: 0, humidity: 0, light: 0 };
+const restorationDocumentIds = [2, 5];
 const stageOneDamageInfo = {
   temperature: { kind: 'deformation', name: 'деформация', position: [13, 67], affectsText: false },
   humidity: { kind: 'stain', name: 'пятно', position: [83, 22], affectsText: true },
@@ -109,12 +110,6 @@ function RestorationCard({ document, result, onChange, onFix }) {
           />
         ))}
       </div>
-      {result.documentState.damages.length > 0 && (
-        <div className="penalties stage1-penalties">
-          <strong>Повреждения от настроек среды</strong>
-          <ul>{result.documentState.damages.map((damage) => <li key={damage.id}>{damage.name}</li>)}</ul>
-        </div>
-      )}
       <button className="fix-button" disabled={hasBeenFixed} onClick={onFix}>
         {hasBeenFixed ? 'Параметры зафиксированы' : 'Зафиксировать'}
       </button>
@@ -122,7 +117,7 @@ function RestorationCard({ document, result, onChange, onFix }) {
   );
 }
 
-function DocumentCard({ document, choice, onChoose, onOpen }) {
+function DocumentCard({ document, choice, canRestore, onChoose, onOpen }) {
   return (
     <article className="document-card">
       <button className="document-preview" onClick={onOpen} aria-label={`Подробнее: ${document.title}`}>
@@ -135,7 +130,7 @@ function DocumentCard({ document, choice, onChoose, onOpen }) {
       <h2>{document.title}</h2>
       <div className="card-actions" aria-label={`Выбор для документа «${document.title}»`}>
         <button className={`choice-button keep-button ${choice === 'keep' ? 'selected' : ''}`} aria-pressed={choice === 'keep'} onClick={() => onChoose('keep')}>Оставить</button>
-        <button className={`choice-button restore-button ${choice === 'restore' ? 'selected' : ''}`} aria-pressed={choice === 'restore'} onClick={() => onChoose('restore')}>На реставрацию</button>
+        <button className={`choice-button restore-button ${choice === 'restore' ? 'selected' : ''}`} aria-pressed={choice === 'restore'} disabled={!canRestore} onClick={() => onChoose('restore')}>На реставрацию</button>
       </div>
     </article>
   );
@@ -211,9 +206,6 @@ function Workbench({ selectedDocuments, onBack }) {
     <main className="workbench page-shell">
       <header className="page-header workbench-header">
         <button className="back-link" onClick={onBack}>← Вернуться к выбору</button>
-        <p className="eyebrow">Этап 1 · подготовка среды</p>
-        <h1>Настройте условия хранения</h1>
-        <p className="intro">Для каждого документа выберите температуру, влажность и освещение. Следите за зелёными зонами.</p>
       </header>
       {selectedDocuments.length ? <section className="restoration-grid" aria-label="Документы на реставрацию">
         {results.map((result) => <RestorationCard
@@ -239,6 +231,8 @@ export default function App() {
   const [showWorkbench, setShowWorkbench] = useState(false);
   const markedCount = Object.keys(choices).length;
   const selectedDocuments = documents.filter((item) => choices[item.id] === 'restore');
+  const hasRequiredRestorationDocuments = restorationDocumentIds.every((id) => selectedDocuments.some((item) => item.id === id))
+    && selectedDocuments.length === restorationDocumentIds.length;
 
   if (showWorkbench) return <Workbench selectedDocuments={selectedDocuments} onBack={() => setShowWorkbench(false)} />;
 
@@ -247,14 +241,14 @@ export default function App() {
       <header className="page-header">
         <p className="eyebrow">Архив · первичный осмотр</p>
         <h1>Реставрация архивных документов</h1>
-        <p className="intro">Рассмотрите документы и решите, каким из них нужна помощь.</p>
+        <p className="intro">Выберите для реставрации документы №2 и №5. Остальные документы можно оставить.</p>
       </header>
       <section className="documents-grid" aria-label="Документы для оценки">
-        {documents.map((item) => <DocumentCard key={item.id} document={item} choice={choices[item.id]} onChoose={(choice) => setChoices((current) => ({ ...current, [item.id]: choice }))} onOpen={() => setActiveDocument(item)} />)}
+        {documents.map((item) => <DocumentCard key={item.id} document={item} choice={choices[item.id]} canRestore={restorationDocumentIds.includes(item.id)} onChoose={(choice) => setChoices((current) => ({ ...current, [item.id]: choice }))} onOpen={() => setActiveDocument(item)} />)}
       </section>
       <footer className="action-bar">
-        <span className="marked-count" aria-live="polite">Отмечено: {markedCount} из {documents.length}</span>
-        <button className="continue-button" disabled={markedCount !== documents.length} onClick={() => setShowWorkbench(true)}>Перейти к реставрации <span aria-hidden="true">→</span></button>
+        <span className="marked-count" aria-live="polite">Отмечено: {markedCount} из {documents.length} · На реставрацию: {selectedDocuments.length} из {restorationDocumentIds.length}</span>
+        <button className="continue-button" disabled={markedCount !== documents.length || !hasRequiredRestorationDocuments} onClick={() => setShowWorkbench(true)}>Перейти к реставрации <span aria-hidden="true">→</span></button>
       </footer>
       {activeDocument && <DocumentModal document={activeDocument} onClose={() => setActiveDocument(null)} />}
       <HelpGuide stage="selection" />
