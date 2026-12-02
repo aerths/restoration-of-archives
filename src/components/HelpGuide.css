@@ -32,6 +32,13 @@
     bottom: 122px;
 }
 
+.help-guide-trigger.is-stage-one,
+.help-guide-trigger:not(.is-selection) {
+    top: 22px;
+    right: 22px;
+    bottom: auto;
+}
+
 .help-guide-trigger:focus-visible,
 .help-guide-close:focus-visible {
     outline: 3px solid #b8894f;
@@ -247,5 +254,22 @@
 
     .help-guide-panel::after {
         display: none;
+    }
+}
+
+/* На главном экране подсказка находится в верхнем правом углу. */
+.help-guide-trigger.is-selection {
+    top: 22px;
+    right: 22px;
+    bottom: auto;
+}
+
+@media (max-width: 600px) {
+    .help-guide-trigger.is-selection,
+    .help-guide-trigger.is-stage-one,
+    .help-guide-trigger:not(.is-selection) {
+        top: 15px;
+        right: 15px;
+        bottom: auto;
     }
 }

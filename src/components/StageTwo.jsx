@@ -93,18 +93,11 @@ function getSessionScore(session) {
   };
 }
 
-function average(values) {
-  if (!values.length) return 0;
-  return Math.round(values.reduce((total, value) => total + value, 0) / values.length);
-}
-
 function ResultsStep({ sessions, onNewTask, onExit }) {
+  const [activeResultIndex, setActiveResultIndex] = useState(0);
   const scoredSessions = sessions.map((session) => ({ session, score: getSessionScore(session) }));
   const totalScore = scoredSessions.reduce((total, item) => total + item.score.score, 0);
-  const overallReadability = average(scoredSessions.map((item) => item.score.readability));
-  const overallStrength = average(scoredSessions.map((item) => item.score.paperStrength));
-  const overallSafety = average(scoredSessions.map((item) => item.score.secondarySafety));
-  const totalSecondary = scoredSessions.reduce((total, item) => total + item.score.secondaryCount, 0);
+  const activeResult = scoredSessions[activeResultIndex];
 
   return (
     <section className="stage2-results">
@@ -118,28 +111,11 @@ function ResultsStep({ sessions, onNewTask, onExit }) {
         </div>
         <div className="score-seal" aria-hidden="true">АРХИВ<br />СОХРАНЁН</div>
       </div>
-      <div className="score-metrics">
-        <article className="score-metric">
-          <span className="metric-index">01</span>
-          <h3>Полнота текста</h3>
-          <strong>{overallReadability}%</strong>
-          <span>повреждений текста устранено</span>
-        </article>
-        <article className="score-metric">
-          <span className="metric-index">02</span>
-          <h3>Прочность бумаги</h3>
-          <strong>{overallStrength}%</strong>
-          <span>аккуратность обработки</span>
-        </article>
-        <article className="score-metric">
-          <span className="metric-index">03</span>
-          <h3>Без вторичных повреждений</h3>
-          <strong>{overallSafety}%</strong>
-          <span>всего вторичных дефектов: {totalSecondary}</span>
-        </article>
-      </div>
-      <div className="results-document-list">
-        {scoredSessions.map(({ session, score }) => (
+      <div className={`results-document-carousel ${activeResultIndex > 0 ? 'is-second-result' : ''}`} aria-label="Сравнение документов">
+        <div className="results-document-list" aria-live="polite">
+          {activeResult && (() => {
+            const { session, score } = activeResult;
+            return (
           <article className="result-item stage2-result-item" key={session.document.id}>
             <div className="result-heading">
               <div>
@@ -173,11 +149,22 @@ function ResultsStep({ sessions, onNewTask, onExit }) {
               {score.strategyBonus ? ` · бонус за сухую стратегию: +${score.strategyBonus}` : ''}
             </p>
           </article>
-        ))}
+            );
+          })()}
+        </div>
+        <button
+          className="results-carousel-arrow"
+          type="button"
+          aria-label={activeResultIndex === 0 ? 'Показать следующий документ' : 'Показать предыдущий документ'}
+          disabled={scoredSessions.length < 2}
+          onClick={() => setActiveResultIndex((index) => (index === 0 ? 1 : 0))}
+        >
+          {activeResultIndex === 0 ? '→' : '←'}
+        </button>
       </div>
       <div className="results-actions">
         <button className="archive-button" type="button" onClick={onNewTask}>Начать новое задание</button>
-        <button className="back-link" type="button" onClick={onExit}>Выйти</button>
+        <button className="archive-button" type="button" onClick={onExit}>Выйти</button>
       </div>
     </section>
   );
@@ -317,7 +304,7 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
 
   return (
     <main className="page-shell stage-two-shell">
-      <header className="stage2-header">
+      <header className={`stage2-header ${stepIndex === 0 ? 'is-first-step' : ''}`}>
         <button className="back-link" type="button" onClick={onExit}>← Вернуться к выбору</button>
         <div className="stage2-progress" aria-label={`Выполнено ${progressPercent}%`}>
           <span style={{ width: `${progressPercent}%` }} />
@@ -343,7 +330,7 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
           {stepIndex === 4 && <FinalPhotoStep session={session} readability={getTextReadability(session)} onCapture={captureFinal} />}
           
           {stepIndex < 5 && (
-            <footer className="stage2-action-bar">
+            <footer className={`stage2-action-bar ${stepIndex === 0 ? 'first-step-action-bar' : ''}`}>
               <span>Шаг {stepIndex + 1} из 5 · документ {activeDocument + 1} из {sessions.length}</span>
               <button className="archive-button" type="button" disabled={!canContinue || documentIsFailed} onClick={advanceStep}>
                 Продолжить <span aria-hidden="true">→</span>

@@ -237,11 +237,11 @@ export default function App() {
   if (showWorkbench) return <Workbench selectedDocuments={selectedDocuments} onBack={() => setShowWorkbench(false)} />;
 
   return (
-    <main className="page-shell">
+    <main className="page-shell document-selection-page">
       <header className="page-header">
         <p className="eyebrow">Архив · первичный осмотр</p>
         <h1>Реставрация архивных документов</h1>
-        <p className="intro">Выберите для реставрации документы №2 и №5. Остальные документы можно оставить.</p>
+        {/* <p className="intro">Выберите для реставрации документы №2 и №5. Остальные документы можно оставить.</p> */}
       </header>
       <section className="documents-grid" aria-label="Документы для оценки">
         {documents.map((item) => <DocumentCard key={item.id} document={item} choice={choices[item.id]} canRestore={restorationDocumentIds.includes(item.id)} onChoose={(choice) => setChoices((current) => ({ ...current, [item.id]: choice }))} onOpen={() => setActiveDocument(item)} />)}

@@ -1650,6 +1650,58 @@
     overflow: hidden;
 }
 
+.tool-side-panel {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(10px, 1.4vh, 18px);
+}
+
+.tool-side-panel .tool-palette {
+    flex: 1 1 auto;
+    grid-auto-rows: minmax(0, 1fr);
+    align-content: stretch;
+    gap: clamp(8px, 1vh, 14px);
+}
+
+.tool-side-panel .tool-card {
+    align-content: start;
+    gap: clamp(4px, .8vh, 10px);
+    padding: clamp(10px, 1.3vh, 18px);
+}
+
+.tool-side-panel .tool-symbol {
+    width: clamp(28px, 3.6vh, 42px);
+    height: clamp(28px, 3.6vh, 42px);
+    margin: 0;
+    font-size: clamp(.9rem, 1.6vh, 1.2rem);
+}
+
+.tool-side-panel .tool-name {
+    font-size: clamp(.85rem, 1.5vh, 1.05rem);
+    line-height: 1.15;
+}
+
+.tool-side-panel .tool-description,
+.tool-side-panel .tool-lock {
+    margin-top: 0;
+    font-size: clamp(.7rem, 1.15vh, .82rem);
+    line-height: 1.25;
+}
+
+.tool-side-panel .interaction-hint,
+.tool-side-panel .warning-note,
+.drying-options .drying-message {
+    flex: 0 0 auto;
+    margin: 0;
+    padding: clamp(10px, 1.2vh, 16px);
+    font-size: clamp(.68rem, 1.1vh, .8rem);
+    line-height: 1.3;
+}
+
+.restoration-step .step-heading {
+    padding: clamp(8px, 1vh, 12px) clamp(8px, 1vw, 16px) clamp(10px, 1.2vh, 16px);
+}
+
 .tool-side-panel h3,
 .drying-options h3 {
     margin: 0 0 6px;
@@ -1918,6 +1970,24 @@
         font-size: .68rem;
     }
 
+    .tool-side-panel .tool-palette {
+        gap: 5px;
+    }
+
+    .tool-side-panel .tool-card {
+        gap: 4px;
+        padding: 6px;
+    }
+
+    .tool-side-panel .tool-name {
+        font-size: clamp(.62rem, 1.8vh, .78rem);
+    }
+
+    .tool-side-panel .tool-description,
+    .tool-side-panel .tool-lock {
+        font-size: clamp(.52rem, 1.35vh, .65rem);
+    }
+
     .tool-description {
         display: none;
     }
@@ -2002,6 +2072,86 @@
     grid-template-rows: minmax(0, 1fr);
 }
 
+/* Дополнительный воздух на первом шаге без увеличения высоты экрана. */
+.stage2-header.is-first-step {
+    margin-bottom: clamp(10px, 1.3vh, 16px);
+}
+
+.initial-photo-step {
+    gap: 0;
+    padding: clamp(14px, 1.8vh, 24px);
+}
+
+.initial-photo-step .step-heading {
+    margin-bottom: clamp(12px, 1.6vh, 20px);
+}
+
+.initial-photo-step .photo-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(28px, 2vw, 38px);
+}
+
+.initial-photo-step .photo-document-panel {
+    padding: clamp(16px, 1.8vh, 24px);
+}
+
+.photo-panel-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.photo-panel-footer .canvas-caption {
+    min-width: 0;
+    margin: 10px 1px 0;
+}
+
+.photo-panel-footer .archive-button {
+    flex: 0 0 auto;
+    margin-top: 10px;
+}
+
+.first-step-action-bar {
+    margin-top: clamp(10px, 1.2vh, 16px);
+}
+
+.restoration-step {
+    padding: clamp(16px, 1.8vh, 24px);
+}
+
+@media (max-width: 600px) {
+    .restoration-step {
+        padding: 10px;
+    }
+
+    .restoration-step .step-heading {
+        padding: 5px 6px 8px;
+    }
+
+    .photo-panel-footer {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .photo-panel-footer .archive-button {
+        margin-top: 0;
+        padding: 6px 9px;
+        font-size: .68rem;
+    }
+}
+
+@media (max-height: 680px) {
+    .restoration-step {
+        padding: 10px;
+    }
+
+    .restoration-step .step-heading {
+        padding: 4px 6px 6px;
+    }
+}
+
 .photo-document-panel,
 .work-document-panel,
 .snapshot-card,
@@ -2009,4 +2159,81 @@
 .drying-options,
 .final-photo-prompt > div:last-child {
     overflow: hidden;
+}
+
+.results-document-carousel {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: stretch;
+    gap: clamp(8px, 1.2vw, 18px);
+    min-height: 0;
+}
+
+.results-document-carousel .results-document-list {
+    grid-column: 1;
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+}
+
+.results-document-carousel .stage2-result-item {
+    width: 100%;
+}
+
+.results-carousel-arrow {
+    grid-column: 2;
+    align-self: center;
+    width: clamp(38px, 4vw, 56px);
+    height: clamp(38px, 4vw, 56px);
+    border: 1px solid #5ceaff;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1577c7, #0c368b);
+    box-shadow: 0 0 14px #00cfff44 inset, 0 0 10px #00cfff2b;
+    color: #f4fdff;
+    font-size: clamp(1.25rem, 2.2vw, 1.8rem);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.results-carousel-arrow:hover:not(:disabled) {
+    border-color: #d2fbff;
+    background: linear-gradient(135deg, #1b9be3, #2855c4);
+    box-shadow: 0 0 22px #1ce7ff99;
+}
+
+.results-carousel-arrow:disabled {
+    opacity: .35;
+    cursor: default;
+}
+
+.results-document-carousel.is-second-result {
+    grid-template-columns: auto minmax(0, 1fr);
+}
+
+.results-document-carousel.is-second-result .results-document-list {
+    grid-column: 2;
+}
+
+.results-document-carousel.is-second-result .results-carousel-arrow {
+    grid-column: 1;
+}
+
+.results-actions .archive-button {
+    min-height: 45px;
+    padding: 12px 17px;
+    font-size: .85rem;
+}
+
+@media (max-width: 600px) {
+    .results-document-carousel {
+        gap: 5px;
+    }
+
+    .results-carousel-arrow {
+        width: 32px;
+        height: 32px;
+        font-size: 1.1rem;
+    }
 }

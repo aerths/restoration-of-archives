@@ -119,7 +119,7 @@ export function InitialPhotoStep({ session, onCapture }) {
   const damageList = session.originalSnapshot?.damages || session.damages.filter((damage) => damage.status !== 'removed');
 
   return (
-    <section className="restoration-step">
+    <section className="restoration-step initial-photo-step">
       <StepHeading
         eyebrow="Шаг 1 · фотофиксация"
         title="Зафиксируйте исходное состояние"
@@ -132,25 +132,13 @@ export function InitialPhotoStep({ session, onCapture }) {
             damages={damageList}
             image={session.originalSnapshot?.image}
           />
-          <p className="canvas-caption">{session.document.title}</p>
+          <div className="photo-panel-footer">
+            <p className="canvas-caption">{session.document.title}</p>
+            <button className="archive-button" type="button" onClick={onCapture} disabled={Boolean(session.originalSnapshot)}>
+              {session.originalSnapshot ? 'Снимок сохранён' : 'Сделать снимок'}
+            </button>
+          </div>
         </div>
-        <aside className={`snapshot-card ${session.originalSnapshot ? 'is-captured' : ''}`}>
-          <p className="card-kicker">Архивная карточка</p>
-          <h3>Исходное состояние</h3>
-          {session.originalSnapshot ? (
-            <>
-              <p className="snapshot-stamp">Снимок сохранён</p>
-              <ul className="damage-list">
-                {session.originalSnapshot.damages.map((damage) => <li key={damage.id}>{damage.name}</li>)}
-              </ul>
-            </>
-          ) : (
-            <>
-              <p>Перед началом работы осмотрите документ и сохраните снимок вместе со списком повреждений.</p>
-              <button className="archive-button" type="button" onClick={onCapture}>Сделать снимок</button>
-            </>
-          )}
-        </aside>
       </div>
     </section>
   );
@@ -266,7 +254,7 @@ export function DryingStep({ onWrongTool, onDryComplete }) {
           <span className="paper-weight" />
           <span className="drying-stamp">АРХИВ</span>
         </div>
-        <div className="drying-options">
+        <div className="drying-options tool-side-panel">
           <h3>Способ сушки</h3>
           <ToolPalette tools={tools} onSelect={selectTool} selectedTool={drying ? 'blotter' : null} />
           <p className={drying ? 'drying-message is-active' : 'drying-message'} role="status">
