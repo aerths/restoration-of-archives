@@ -3,8 +3,20 @@ import repairTools from '../data/repair-tools.js';
 
 const dryKinds = ['dust', 'dirt', 'crust'];
 const paperKinds = ['glue', 'thread', 'tear', 'loss'];
+const damageExplanations = {
+  dust: 'Поверхностная пыль осела на документе и требует сухой очистки.',
+  dirt: 'Сухое загрязнение въелось в поверхность бумаги.',
+  crust: 'Жёсткий нарост нужно осторожно снять подходящим инструментом.',
+  glue: 'Засохший клей скрепил волокна бумаги и требует специальной обработки.',
+  thread: 'Торчащую нитку нужно аккуратно удалить, не повредив лист.',
+  tear: 'Разрыв нарушил целостность листа; края бумаги нужно укрепить.',
+  loss: 'Утрачен фрагмент бумаги, поэтому участок нуждается в восполнении.',
+  stain: 'Пятно изменило цвет бумаги и может затрагивать текст.',
+  deformation: 'Деформация изменила форму листа из-за неправильных условий хранения.',
+  fading: 'Выцветание снизило контраст текста и изображения.',
+};
 
-export function DefectMarker({ damage, onClick, onDrop }) {
+export function DefectMarker({ damage, onClick, onDrop, isExplanationOpen, onToggleExplanation }) {
   const [left, top] = damage.position || [50, 50];
   const isRemoved = damage.status === 'removed';
 
@@ -13,10 +25,13 @@ export function DefectMarker({ damage, onClick, onDrop }) {
       className={`defect-marker defect-${damage.kind} ${damage.source === 'stage1' ? 'marker-stage1' : ''} ${damage.status === 'softened' ? 'is-softened' : ''} ${damage.error ? 'has-error' : ''} ${damage.repaired ? 'is-repaired' : ''}`}
       style={{ left: `${left}%`, top: `${top}%` }}
       type="button"
-      disabled={isRemoved || (!onClick && !onDrop)}
+      aria-expanded={isExplanationOpen}
+      aria-haspopup="true"
       aria-label={`${damage.name}${damage.status === 'softened' ? ', размочен' : ''}`}
-      title={`${damage.name}${damage.status === 'softened' ? ' · можно снять скальпелем' : ''}`}
-      onClick={() => onClick?.(damage.id)}
+      onClick={() => {
+        onToggleExplanation(damage);
+        onClick?.(damage.id);
+      }}
       onDragOver={(event) => { if (onDrop) event.preventDefault(); }}
       onDrop={(event) => {
         if (!onDrop) return;
@@ -39,6 +54,7 @@ export function DocumentCanvas({
   onToolDrop,
   showRemoved = false,
 }) {
+  const [activeExplanation, setActiveExplanation] = useState(null);
   const visibleDamages = damages.filter((damage) => showRemoved || damage.status !== 'removed' || damage.repaired);
 
   return (
@@ -72,8 +88,21 @@ export function DocumentCanvas({
           damage={damage}
           onClick={interactive ? onDamageClick : undefined}
           onDrop={interactive ? onToolDrop : undefined}
+          isExplanationOpen={activeExplanation?.id === damage.id}
+          onToggleExplanation={(selectedDamage) => setActiveExplanation((current) => (
+            current?.id === selectedDamage.id ? null : selectedDamage
+          ))}
         />
       ))}
+      {activeExplanation && (
+        <aside className="damage-explanation" role="status">
+          <button className="damage-explanation-close" type="button" aria-label="Закрыть объяснение" onClick={() => setActiveExplanation(null)}>×</button>
+          <strong>{activeExplanation.name}</strong>
+          <p>{activeExplanation.status === 'softened'
+            ? 'Повреждение размочено; теперь его можно осторожно снять скальпелем.'
+            : damageExplanations[activeExplanation.kind] || 'Этот участок документа повреждён и требует бережной обработки.'}</p>
+        </aside>
+      )}
     </div>
   );
 }

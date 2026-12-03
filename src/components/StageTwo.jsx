@@ -218,8 +218,14 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
     });
   };
 
-  const applyDryTool = (toolId, damageId) => recordToolAction('dry', toolId, damageId);
-  const applyPaperTool = (toolId, damageId) => recordToolAction('paper', toolId, damageId);
+  const applyDryTool = (toolId, damageId) => {
+    recordToolAction('dry', toolId, damageId);
+    setSelectedTool(null);
+  };
+  const applyPaperTool = (toolId, damageId) => {
+    recordToolAction('paper', toolId, damageId);
+    setSelectedTool(null);
+  };
 
   const captureOriginal = () => updateSession((current) => ({
     ...current,
