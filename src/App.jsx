@@ -170,6 +170,38 @@ function DocumentModal({ document, onClose }) {
   );
 }
 
+function StartInstructionsModal({ onClose }) {
+  useEffect(() => {
+    const previousOverflow = window.document.body.style.overflow;
+    window.document.body.style.overflow = 'hidden';
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onClose]);
+
+  return (
+    <div className="modal-backdrop start-instructions-backdrop">
+      <section className="modal-window start-instructions-window" role="dialog" aria-modal="true" aria-labelledby="start-instructions-title">
+        <button className="modal-close" type="button" onClick={onClose} aria-label="Закрыть инструкцию и начать игру">×</button>
+        <p className="eyebrow">Архивная миссия · брифинг</p>
+        <h2 id="start-instructions-title">Перед началом игры</h2>
+        <p className="start-instructions-intro">Вам предстоит оценить состояние архивных документов и подготовить часть из них к реставрации.</p>
+        <ol className="start-instructions-list">
+          <li>Просмотрите карточки документов. Нажмите на изображение, чтобы прочитать описание и рассмотреть состояние.</li>
+          <li>Отправьте на реставрацию документы <strong>№2 и №5</strong>, а остальные отметьте как «Оставить».</li>
+          <li>После выбора всех документов нажмите «Перейти к реставрации» и выполните задания по этапам.</li>
+        </ol>
+        <p className="start-instructions-hint">Закройте это окно крестиком в правом верхнем углу, чтобы начать.</p>
+      </section>
+    </div>
+  );
+}
+
 function Workbench({ selectedDocuments, onBack }) {
   const [results, setResults] = useState(() => selectedDocuments.map(createWorkbenchResult));
   const [showStageTwo, setShowStageTwo] = useState(false);
@@ -229,12 +261,15 @@ export default function App() {
   const [choices, setChoices] = useState({});
   const [activeDocument, setActiveDocument] = useState(null);
   const [showWorkbench, setShowWorkbench] = useState(false);
+  const [hasStarted, setHasStarted] = useState(false);
   const markedCount = Object.keys(choices).length;
   const selectedDocuments = documents.filter((item) => choices[item.id] === 'restore');
   const hasRequiredRestorationDocuments = restorationDocumentIds.every((id) => selectedDocuments.some((item) => item.id === id))
     && selectedDocuments.length === restorationDocumentIds.length;
 
   if (showWorkbench) return <Workbench selectedDocuments={selectedDocuments} onBack={() => setShowWorkbench(false)} />;
+
+  if (!hasStarted) return <StartInstructionsModal onClose={() => setHasStarted(true)} />;
 
   return (
     <main className="page-shell document-selection-page">

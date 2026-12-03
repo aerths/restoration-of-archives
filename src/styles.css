@@ -1455,3 +1455,74 @@ h1 {
         gap: 8px;
     }
 }
+
+.start-instructions-window {
+    position: relative;
+    display: block;
+    width: min(680px, 100%);
+    padding: clamp(28px, 5vw, 48px);
+    overflow-y: auto;
+}
+
+.start-instructions-window > .eyebrow {
+    margin: 0 56px 12px 0;
+}
+
+.start-instructions-window h2 {
+    margin: 0 48px 14px 0;
+    color: #f1fbff;
+    font-size: clamp(1.35rem, 3vw, 2rem);
+}
+
+.start-instructions-intro,
+.start-instructions-hint {
+    color: #d8f1ff;
+    line-height: 1.5;
+}
+
+.start-instructions-intro {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.start-instructions-list {
+    display: grid;
+    gap: 14px;
+    margin: 24px 0;
+    padding-left: 25px;
+    color: #eaf7ff;
+    line-height: 1.5;
+}
+
+.start-instructions-list li {
+    padding-left: 5px;
+}
+
+.start-instructions-list li::marker {
+    color: #8df3ff;
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 700;
+}
+
+.start-instructions-list strong {
+    color: #8df3ff;
+}
+
+.start-instructions-hint {
+    margin: 0;
+    color: #8ceeff;
+    font-size: .9rem;
+}
+
+@media (max-width: 650px) {
+    .start-instructions-window {
+        padding: 28px 20px 22px;
+    }
+
+    .start-instructions-list {
+        gap: 10px;
+        margin: 18px 0;
+        padding-left: 22px;
+        font-size: .92rem;
+    }
+}

@@ -103,7 +103,6 @@ function ResultsStep({ sessions, onNewTask, onExit }) {
     <section className="stage2-results">
       <p className="eyebrow">Этап 2 · завершён</p>
       <h2>Реставрация завершена</h2>
-      <p className="results-intro">Снимки сохранены. Оценка учитывает состояние бумаги, ошибки и категорию каждого документа.</p>
       <div className="overall-score-card">
         <div>
           <span>Итоговый балл</span>
@@ -111,7 +110,7 @@ function ResultsStep({ sessions, onNewTask, onExit }) {
         </div>
         <div className="score-seal" aria-hidden="true">АРХИВ<br />СОХРАНЁН</div>
       </div>
-      <div className={`results-document-carousel ${activeResultIndex > 0 ? 'is-second-result' : ''}`} aria-label="Сравнение документов">
+      <div className="results-document-carousel" aria-label="Сравнение документов">
         <div className="results-document-list" aria-live="polite">
           {activeResult && (() => {
             const { session, score } = activeResult;
@@ -127,7 +126,6 @@ function ResultsStep({ sessions, onNewTask, onExit }) {
             <div className="result-comparison-mini">
               <figure>
                 <img src={session.originalSnapshot?.image || session.document.img} alt="Исходный снимок" />
-                <figcaption>До</figcaption>
               </figure>
               <figure>
                 {session.damages.some((damage) => damage.secondary) ? (
@@ -141,13 +139,8 @@ function ResultsStep({ sessions, onNewTask, onExit }) {
                 ) : (
                   <img src={session.cleanImg} alt="Документ хорошего качества после реставрации" />
                 )}
-                <figcaption>После · читаемость {score.readability}%</figcaption>
               </figure>
             </div>
-            <p className="document-score-note">
-              Текст: {score.removedText} из {score.totalText} повреждений убрано · вторичных повреждений: {score.secondaryCount}
-              {score.strategyBonus ? ` · бонус за сухую стратегию: +${score.strategyBonus}` : ''}
-            </p>
           </article>
             );
           })()}

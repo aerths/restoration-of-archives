@@ -2162,17 +2162,15 @@
 }
 
 .results-document-carousel {
-    display: grid;
+    position: relative;
+    display: block;
     flex: 1 1 auto;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: stretch;
-    gap: clamp(8px, 1.2vw, 18px);
     min-height: 0;
 }
 
 .results-document-carousel .results-document-list {
-    grid-column: 1;
     display: flex;
+    height: 100%;
     min-width: 0;
     min-height: 0;
     margin: 0;
@@ -2183,10 +2181,16 @@
 }
 
 .results-carousel-arrow {
-    grid-column: 2;
-    align-self: center;
+    position: absolute;
+    z-index: 2;
+    top: 50%;
+    left: 50%;
+    display: grid;
     width: clamp(38px, 4vw, 56px);
     height: clamp(38px, 4vw, 56px);
+    padding: 0;
+    place-items: center;
+    transform: translate(-50%, -50%);
     border: 1px solid #5ceaff;
     border-radius: 50%;
     background: linear-gradient(135deg, #1577c7, #0c368b);
@@ -2208,18 +2212,6 @@
     cursor: default;
 }
 
-.results-document-carousel.is-second-result {
-    grid-template-columns: auto minmax(0, 1fr);
-}
-
-.results-document-carousel.is-second-result .results-document-list {
-    grid-column: 2;
-}
-
-.results-document-carousel.is-second-result .results-carousel-arrow {
-    grid-column: 1;
-}
-
 .results-actions .archive-button {
     min-height: 45px;
     padding: 12px 17px;
@@ -2227,10 +2219,6 @@
 }
 
 @media (max-width: 600px) {
-    .results-document-carousel {
-        gap: 5px;
-    }
-
     .results-carousel-arrow {
         width: 32px;
         height: 32px;
