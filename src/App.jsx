@@ -117,7 +117,7 @@ function RestorationCard({ document, result, onChange, onFix }) {
   );
 }
 
-function DocumentCard({ document, choice, canRestore, onChoose, onOpen }) {
+function DocumentCard({ document, choice, onChoose, onOpen }) {
   return (
     <article className="document-card">
       <button className="document-preview" onClick={onOpen} aria-label={`Подробнее: ${document.title}`}>
@@ -130,7 +130,7 @@ function DocumentCard({ document, choice, canRestore, onChoose, onOpen }) {
       <h2>{document.title}</h2>
       <div className="card-actions" aria-label={`Выбор для документа «${document.title}»`}>
         <button className={`choice-button keep-button ${choice === 'keep' ? 'selected' : ''}`} aria-pressed={choice === 'keep'} onClick={() => onChoose('keep')}>Оставить</button>
-        <button className={`choice-button restore-button ${choice === 'restore' ? 'selected' : ''}`} aria-pressed={choice === 'restore'} disabled={!canRestore} onClick={() => onChoose('restore')}>На реставрацию</button>
+        <button className={`choice-button restore-button ${choice === 'restore' ? 'selected' : ''}`} aria-pressed={choice === 'restore'} onClick={() => onChoose('restore')}>На реставрацию</button>
       </div>
     </article>
   );
@@ -202,6 +202,27 @@ function StartInstructionsModal({ onClose }) {
   );
 }
 
+function SelectionErrorModal({ onClose }) {
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
+  return (
+    <div className="modal-backdrop selection-error-backdrop">
+      <section className="modal-window selection-error-window" role="alertdialog" aria-modal="true" aria-labelledby="selection-error-title" aria-describedby="selection-error-message">
+        <p className="eyebrow">Проверка выбора</p>
+        <h2 id="selection-error-title">Выбраны неправильные документы</h2>
+        <p id="selection-error-message">Проверьте свой выбор и попробуйте заново.</p>
+        <button className="continue-button" type="button" onClick={onClose}>Попробовать снова</button>
+      </section>
+    </div>
+  );
+}
+
 function Workbench({ selectedDocuments, onBack }) {
   const [results, setResults] = useState(() => selectedDocuments.map(createWorkbenchResult));
   const [showStageTwo, setShowStageTwo] = useState(false);
@@ -237,7 +258,7 @@ function Workbench({ selectedDocuments, onBack }) {
   return (
     <main className="workbench page-shell">
       <header className="page-header workbench-header">
-        <button className="back-link" onClick={onBack}>← Вернуться к выбору</button>
+        <h1>Настройка условий хранения</h1>
       </header>
       {selectedDocuments.length ? <section className="restoration-grid" aria-label="Документы на реставрацию">
         {results.map((result) => <RestorationCard
@@ -262,10 +283,18 @@ export default function App() {
   const [activeDocument, setActiveDocument] = useState(null);
   const [showWorkbench, setShowWorkbench] = useState(false);
   const [hasStarted, setHasStarted] = useState(false);
+  const [showSelectionError, setShowSelectionError] = useState(false);
   const markedCount = Object.keys(choices).length;
   const selectedDocuments = documents.filter((item) => choices[item.id] === 'restore');
   const hasRequiredRestorationDocuments = restorationDocumentIds.every((id) => selectedDocuments.some((item) => item.id === id))
     && selectedDocuments.length === restorationDocumentIds.length;
+  const continueFromSelection = () => {
+    if (hasRequiredRestorationDocuments) {
+      setShowWorkbench(true);
+      return;
+    }
+    setShowSelectionError(true);
+  };
 
   if (showWorkbench) return <Workbench selectedDocuments={selectedDocuments} onBack={() => setShowWorkbench(false)} />;
 
@@ -279,13 +308,14 @@ export default function App() {
         {/* <p className="intro">Выберите для реставрации документы №2 и №5. Остальные документы можно оставить.</p> */}
       </header>
       <section className="documents-grid" aria-label="Документы для оценки">
-        {documents.map((item) => <DocumentCard key={item.id} document={item} choice={choices[item.id]} canRestore={restorationDocumentIds.includes(item.id)} onChoose={(choice) => setChoices((current) => ({ ...current, [item.id]: choice }))} onOpen={() => setActiveDocument(item)} />)}
+        {documents.map((item) => <DocumentCard key={item.id} document={item} choice={choices[item.id]} onChoose={(choice) => setChoices((current) => ({ ...current, [item.id]: choice }))} onOpen={() => setActiveDocument(item)} />)}
       </section>
       <footer className="action-bar">
         <span className="marked-count" aria-live="polite">Отмечено: {markedCount} из {documents.length} · На реставрацию: {selectedDocuments.length} из {restorationDocumentIds.length}</span>
-        <button className="continue-button" disabled={markedCount !== documents.length || !hasRequiredRestorationDocuments} onClick={() => setShowWorkbench(true)}>Перейти к реставрации <span aria-hidden="true">→</span></button>
+        <button className="continue-button" disabled={markedCount !== documents.length} onClick={continueFromSelection}>Перейти к реставрации <span aria-hidden="true">→</span></button>
       </footer>
       {activeDocument && <DocumentModal document={activeDocument} onClose={() => setActiveDocument(null)} />}
+      {showSelectionError && <SelectionErrorModal onClose={() => setShowSelectionError(false)} />}
       <HelpGuide stage="selection" />
     </main>
   );

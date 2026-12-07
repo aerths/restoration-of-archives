@@ -273,3 +273,18 @@
         bottom: auto;
     }
 }
+
+.help-guide-backdrop .help-guide-panel {
+    top: 50%;
+    right: auto;
+    bottom: auto;
+    left: 50%;
+    width: min(520px, calc(100vw - 32px));
+    max-height: calc(100dvh - 40px);
+    overflow-y: auto;
+    transform: translate(-50%, -50%);
+}
+
+.help-guide-backdrop .help-guide-panel::after {
+    display: none;
+}

@@ -213,15 +213,16 @@ h1 {
 .action-bar {
     position: fixed;
     z-index: 2;
-    right: 0;
-    bottom: 0;
-    left: 0;
+    right: clamp(10px, 2.5vw, 36px);
+    bottom: clamp(10px, 2.5vh, 28px);
+    left: clamp(10px, 2.5vw, 36px);
     display: flex;
     align-items: center;
     justify-content: flex-end;
     gap: 20px;
     padding: 17px 5vw;
-    border-top: 1px solid #b49b78;
+    border: 1px solid #b49b78;
+    border-radius: 14px;
     background: #33261eeF;
 }
 
@@ -1491,6 +1492,28 @@ h1 {
     margin: 24px 0;
     padding-left: 25px;
     color: #eaf7ff;
+    line-height: 1.5;
+}
+
+.selection-error-window {
+    width: min(520px, 100%);
+    padding: clamp(28px, 5vw, 44px);
+    text-align: center;
+}
+
+.selection-error-window .eyebrow {
+    margin-bottom: 12px;
+}
+
+.selection-error-window h2 {
+    margin: 0 0 12px;
+    color: #f1fbff;
+    font-size: clamp(1.2rem, 3vw, 1.7rem);
+}
+
+.selection-error-window p:not(.eyebrow) {
+    margin: 0 0 22px;
+    color: #d8f1ff;
     line-height: 1.5;
 }
 
