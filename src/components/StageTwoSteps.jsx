@@ -16,7 +16,7 @@ const damageExplanations = {
   fading: 'Выцветание снизило контраст текста и изображения.',
 };
 
-export function DefectMarker({ damage, onClick, onDrop, isExplanationOpen, onToggleExplanation }) {
+export function DefectMarker({ damage, onClick, onDrop, isExplanationOpen, onToggleExplanation, suppressExplanation = false }) {
   const [left, top] = damage.position || [50, 50];
   const isRemoved = damage.status === 'removed';
 
@@ -29,7 +29,7 @@ export function DefectMarker({ damage, onClick, onDrop, isExplanationOpen, onTog
       aria-haspopup="true"
       aria-label={`${damage.name}${damage.status === 'softened' ? ', размочен' : ''}`}
       onClick={() => {
-        onToggleExplanation(damage);
+        if (!suppressExplanation) onToggleExplanation(damage);
         onClick?.(damage.id);
       }}
       onDragOver={(event) => { if (onDrop) event.preventDefault(); }}
@@ -50,6 +50,7 @@ export function DocumentCanvas({
   image,
   cleanImage,
   interactive = false,
+  selectedTool,
   onDamageClick,
   onToolDrop,
   showRemoved = false,
@@ -57,12 +58,18 @@ export function DocumentCanvas({
   const [activeExplanation, setActiveExplanation] = useState(null);
   const visibleDamages = damages.filter((damage) => showRemoved || damage.status !== 'removed' || damage.repaired);
 
+  useEffect(() => {
+    if (!activeExplanation) return undefined;
+    const timer = window.setTimeout(() => setActiveExplanation(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [activeExplanation]);
+
   return (
     <div className="stage2-document-canvas">
       <img src={image || document.img} alt={`Документ «${document.title}»`} />
       {cleanImage && damages.filter((damage) => damage.status === 'removed' && !damage.repaired).map((damage) => {
-        const x = damage.x ?? damage.position?.[0] ?? 50;
-        const y = damage.y ?? damage.position?.[1] ?? 50;
+        const x = damage.x ?? damage.position?.[0] ?? 30;
+        const y = damage.y ?? damage.position?.[1] ?? 30;
         const radius = damage.radius || 4;
         return (
           <div
@@ -89,6 +96,7 @@ export function DocumentCanvas({
           onClick={interactive ? onDamageClick : undefined}
           onDrop={interactive ? onToolDrop : undefined}
           isExplanationOpen={activeExplanation?.id === damage.id}
+          suppressExplanation={Boolean(selectedTool)}
           onToggleExplanation={(selectedDamage) => setActiveExplanation((current) => (
             current?.id === selectedDamage.id ? null : selectedDamage
           ))}
@@ -123,7 +131,9 @@ export function ToolPalette({ tools, selectedTool, onSelect, disabledTools = [] 
             onClick={() => onSelect(tool.id)}
             onDragStart={(event) => event.dataTransfer.setData('text/plain', tool.id)}
           >
-            <span className="tool-symbol" aria-hidden="true">{tool.symbol}</span>
+            <span className="tool-symbol" aria-hidden="true">
+              {tool.icon ? <img src={tool.icon} alt="" /> : tool.symbol}
+            </span>
             <span className="tool-name">{tool.name}</span>
             <span className="tool-description">{tool.description}</span>
             {disabled && <span className="tool-lock">Заблокировано тестом</span>}
@@ -173,15 +183,16 @@ export function InitialPhotoStep({ session, onCapture }) {
   );
 }
 
-export function DryCleaningStep({ session, selectedTool, onSelectTool, onApplyTool }) {
-  const tools = repairTools.filter((tool) => tool.effects.dry);
-  const remaining = session.damages.filter((damage) => dryKinds.includes(damage.kind) && damage.status !== 'removed');
+export function CleaningStep({ session, selectedTool, onSelectTool, onApplyTool }) {
+  const tools = repairTools.filter((tool) => tool.effects.dry || tool.effects.paper);
+  const disabledTools = session.strategy !== 'water' ? ['water-cloth'] : [];
+  const remaining = session.damages.filter((damage) => (dryKinds.includes(damage.kind) || paperKinds.includes(damage.kind)) && damage.status !== 'removed');
 
   return (
     <section className="restoration-step">
       <StepHeading
-        eyebrow="Шаг 2 · сухая очистка"
-        title="Уберите поверхностные загрязнения"
+        eyebrow="Шаг 2 · очистка документа"
+        title="Очистите документ и восстановите бумагу"
         description="Выберите подходящий инструмент, затем нажмите на метку. Ошибка подсветит выбранное повреждение красным цветом."
       />
       <div className="work-area">
@@ -191,52 +202,17 @@ export function DryCleaningStep({ session, selectedTool, onSelectTool, onApplyTo
             damages={session.damages}
             cleanImage={session.cleanImg}
             interactive
-            onDamageClick={(damageId) => selectedTool && onApplyTool(selectedTool, damageId)}
-          />
-          <p className="canvas-caption">Осталось загрязнений: {remaining.length}</p>
-        </div>
-        <aside className="tool-side-panel">
-          <h3>Инструменты</h3>
-          <ToolPalette tools={tools} selectedTool={selectedTool} onSelect={onSelectTool} />
-          <p className="interaction-hint">Сначала выберите инструмент, затем нажмите на соответствующую точку.</p>
-        </aside>
-      </div>
-    </section>
-  );
-}
-
-export function PaperRepairStep({ session, selectedTool, onSelectTool, onApplyTool }) {
-  const tools = repairTools.filter((tool) => tool.effects.paper);
-  const disabledTools = session.strategy !== 'water' ? ['water-cloth'] : [];
-  const remaining = session.damages.filter((damage) => paperKinds.includes(damage.kind) && damage.status !== 'removed');
-  const canLeaveGlue = session.strategy === 'dry' && remaining.every((damage) => damage.kind === 'glue');
-
-  return (
-    <section className="restoration-step">
-      <StepHeading
-        eyebrow="Шаг 3 · восстановление бумаги"
-        title="Обработайте повреждения основы"
-        description="Перетащите инструмент на метку или выберите его нажатием и затем нажмите на дефект."
-      />
-      <div className="work-area paper-work-area">
-        <div className="work-document-panel">
-          <DocumentCanvas
-            document={session.document}
-            damages={session.damages}
-            cleanImage={session.cleanImg}
-            interactive
+            selectedTool={selectedTool}
             onDamageClick={(damageId) => selectedTool && onApplyTool(selectedTool, damageId)}
             onToolDrop={onApplyTool}
           />
-          <p className="canvas-caption">Осталось дефектов бумаги: {remaining.length}</p>
+          <p className="canvas-caption">Осталось повреждений: {remaining.length}</p>
         </div>
         <aside className="tool-side-panel">
-          <h3>Палитра реставратора</h3>
+          <h3>Инструменты</h3>
           <ToolPalette tools={tools} selectedTool={selectedTool} onSelect={onSelectTool} disabledTools={disabledTools} />
-          {session.strategy !== 'water' && (
-            <p className="warning-note compact-note">Влажная салфетка недоступна при сухой обработке.</p>
-          )}
-          {canLeaveGlue && <p className="interaction-hint">При сухой обработке клей останется на месте. Можно продолжить без влажной обработки.</p>}
+          {session.strategy !== 'water' && <p className="warning-note compact-note">Влажная салфетка недоступна при сухой обработке.</p>}
+          <p className="interaction-hint">Сначала выберите инструмент, затем нажмите на соответствующую точку.</p>
         </aside>
       </div>
     </section>

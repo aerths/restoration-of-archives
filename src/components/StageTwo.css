@@ -69,6 +69,8 @@
 }
 
 .stage2-stepper small {
+    flex: 1 1 auto;
+    min-width: 0;
     overflow: hidden;
     font-size: .64rem;
     line-height: 1.2;
@@ -1765,6 +1767,13 @@
     width: 20px;
     height: 20px;
     font-size: .72rem;
+}
+
+.tool-symbol img {
+    display: block;
+    width: 17px;
+    height: 17px;
+    object-fit: contain;
 }
 
 .tool-name {

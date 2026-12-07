@@ -3,22 +3,26 @@ import stageTwoDocuments from '../data/stage2-docs.js';
 import repairTools from '../data/repair-tools.js';
 import HelpGuide from './HelpGuide.jsx';
 import {
-  DryCleaningStep,
+  CleaningStep,
   DryingStep,
   FinalPhotoStep,
   InitialPhotoStep,
-  PaperRepairStep,
   DocumentCanvas,
   dryKinds,
   paperKinds,
 } from './StageTwoSteps.jsx';
 import './StageTwo.css';
 
-const stepNames = [
+const standardStepNames = [
   'Фотофиксация',
-  'Сухая очистка',
-  'Восстановление бумаги',
+  'Очистка документа',
   'Сушка',
+  'Итоговый снимок',
+  'Сравнение и оценка',
+];
+const dryStepNames = [
+  'Фотофиксация',
+  'Очистка документа',
   'Итоговый снимок',
   'Сравнение и оценка',
 ];
@@ -168,8 +172,10 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
   const [activeDocument, setActiveDocument] = useState(0);
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedTool, setSelectedTool] = useState(null);
-  const isResults = stepIndex === 5;
   const session = sessions[activeDocument];
+  const stepNames = session?.strategy === 'dry' ? dryStepNames : standardStepNames;
+  const finalPhotoStepIndex = session?.strategy === 'dry' ? 2 : 3;
+  const isResults = stepIndex === stepNames.length - 1;
   const documentIsFailed = session?.mistakes >= 2;
 
   const updateSession = (updater) => {
@@ -218,14 +224,14 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
     });
   };
 
-  const applyDryTool = (toolId, damageId) => {
-    recordToolAction('dry', toolId, damageId);
+  const applyCleaningTool = (toolId, damageId) => {
+    const target = session?.damages.find((damage) => damage.id === damageId);
+    const phase = target && dryKinds.includes(target.kind) ? 'dry' : 'paper';
+    recordToolAction(phase, toolId, damageId);
     setSelectedTool(null);
   };
-  const applyPaperTool = (toolId, damageId) => {
-    recordToolAction('paper', toolId, damageId);
-    setSelectedTool(null);
-  };
+
+  const selectTool = (toolId) => setSelectedTool((current) => current === toolId ? null : toolId);
 
   const captureOriginal = () => updateSession((current) => ({
     ...current,
@@ -238,7 +244,7 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
   const captureFinal = () => updateSession((current) => ({
     ...current,
       finalSnapshot: {
-        image: current.document.img,
+        image: current.document.id === 5 ? current.cleanImg : current.document.img,
         damages: current.damages.map((damage) => ({ ...damage })),
     },
   }));
@@ -260,20 +266,20 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
   const dryDefects = session?.damages.filter((damage) => dryKinds.includes(damage.kind) && !damage.secondary) || [];
   const canContinue = session && [
     Boolean(session.originalSnapshot),
-    dryDefects.every((damage) => damage.status === 'removed'),
-    activePaperDefects.length === 0 || canSkipGlueWithDryPlan,
-    session.dried,
+    dryDefects.every((damage) => damage.status === 'removed')
+      && (activePaperDefects.length === 0 || canSkipGlueWithDryPlan),
+    ...(session.strategy === 'dry' ? [] : [session.dried]),
     Boolean(session.finalSnapshot),
   ][stepIndex];
 
   const advanceStep = () => {
     setSelectedTool(null);
-    if (stepIndex === 4) {
+    if (stepIndex === finalPhotoStepIndex) {
       if (activeDocument < sessions.length - 1) {
         setActiveDocument((current) => current + 1);
         setStepIndex(0);
       } else {
-        setStepIndex(5);
+        setStepIndex(stepNames.length - 1);
       }
       return;
     }
@@ -297,8 +303,11 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
     );
   }
 
-  const progressTotal = sessions.length * 6 - 1;
-  const progressValue = isResults ? progressTotal : activeDocument * 6 + stepIndex;
+  const progressOffsets = sessions.map((item) => (item.strategy === 'dry' ? dryStepNames : standardStepNames).length - 1);
+  const progressTotal = progressOffsets.reduce((total, offset) => total + offset, 0);
+  const progressValue = isResults
+    ? progressTotal
+    : progressOffsets.slice(0, activeDocument).reduce((total, offset) => total + offset, 0) + stepIndex;
   const progressPercent = Math.round((progressValue / progressTotal) * 100);
 
   return (
@@ -308,7 +317,11 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
         <div className="stage2-progress" aria-label={`Выполнено ${progressPercent}%`}>
           <span style={{ width: `${progressPercent}%` }} />
         </div>
-        <ol className="stage2-stepper" aria-label="Шаги реставрации">
+        <ol
+          className="stage2-stepper"
+          aria-label="Шаги реставрации"
+          style={{ gridTemplateColumns: `repeat(${stepNames.length}, minmax(0, 1fr))` }}
+        >
           {stepNames.map((name, index) => (
             <li className={`${index === stepIndex ? 'is-current' : ''} ${index < stepIndex ? 'is-complete' : ''}`} key={name}>
               <span>{String(index + 1).padStart(2, '0')}</span>
@@ -323,14 +336,13 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
       ) : (
         <>
           {stepIndex === 0 && <InitialPhotoStep session={session} onCapture={captureOriginal} />}
-          {stepIndex === 1 && <DryCleaningStep session={session} selectedTool={selectedTool} onSelectTool={setSelectedTool} onApplyTool={applyDryTool} />}
-          {stepIndex === 2 && <PaperRepairStep session={session} selectedTool={selectedTool} onSelectTool={setSelectedTool} onApplyTool={applyPaperTool} />}
-          {stepIndex === 3 && <DryingStep onWrongTool={damageFromDrying} onDryComplete={markDried} />}
-          {stepIndex === 4 && <FinalPhotoStep session={session} readability={getTextReadability(session)} onCapture={captureFinal} />}
+          {stepIndex === 1 && <CleaningStep session={session} selectedTool={selectedTool} onSelectTool={selectTool} onApplyTool={applyCleaningTool} />}
+          {session.strategy !== 'dry' && stepIndex === 2 && <DryingStep onWrongTool={damageFromDrying} onDryComplete={markDried} />}
+          {stepIndex === finalPhotoStepIndex && <FinalPhotoStep session={session} readability={getTextReadability(session)} onCapture={captureFinal} />}
           
-          {stepIndex < 5 && (
+          {!isResults && (
             <footer className={`stage2-action-bar ${stepIndex === 0 ? 'first-step-action-bar' : ''}`}>
-              <span>Шаг {stepIndex + 1} из 5 · документ {activeDocument + 1} из {sessions.length}</span>
+              <span>Шаг {stepIndex + 1} из {stepNames.length - 1} · документ {activeDocument + 1} из {sessions.length}</span>
               <button className="archive-button" type="button" disabled={!canContinue || documentIsFailed} onClick={advanceStep}>
                 Продолжить <span aria-hidden="true">→</span>
               </button>

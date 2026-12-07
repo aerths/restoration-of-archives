@@ -41,7 +41,7 @@ const documents = [
     category: 'ценный',
     paperType: 'старая плотная',
     condition: 'крайне неудовлетворительное',
-    img: './src/images/zags_5.jpg',
+    img: './src/images/bad_doc_five.jpg',
     description: 'Документ Министерства внутренних дел Российской Империи.',
   },
 ];

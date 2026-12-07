@@ -1,8 +1,16 @@
+import brushIcon from '../icons/kistochka.svg';
+import eraserIcon from '../icons/lastik.svg';
+import scalpelIcon from '../icons/scalpel.svg';
+import waterClothIcon from '../icons/salfetka.svg';
+import tweezersIcon from '../icons/shipci.svg';
+import japanesePaperIcon from '../icons/paper_japan.svg';
+
 const repairTools = [
   {
     id: 'brush',
     name: 'Кисть',
     symbol: 'К',
+    icon: brushIcon,
     description: 'Снимает поверхностную пыль',
     effects: {
       dry: { removes: ['dust'], errorDamage: 'царапина кистью' },
@@ -12,6 +20,7 @@ const repairTools = [
     id: 'eraser',
     name: 'Ластик',
     symbol: 'Л',
+    icon: eraserIcon,
     description: 'Удаляет сухие загрязнения',
     effects: {
       dry: { removes: ['dirt'], errorDamage: 'потёртость бумаги' },
@@ -21,6 +30,7 @@ const repairTools = [
     id: 'scalpel',
     name: 'Скальпель',
     symbol: 'С',
+    icon: scalpelIcon,
     description: 'Снимает наросты и размоченный клей',
     effects: {
       dry: { removes: ['crust'], errorDamage: 'порез бумаги' },
@@ -31,6 +41,7 @@ const repairTools = [
     id: 'water-cloth',
     name: 'Влажная салфетка',
     symbol: 'В',
+    icon: waterClothIcon,
     description: 'Размачивает засохший клей',
     effects: {
       paper: { prepares: 'glue', errorDamage: 'водяное пятно' },
@@ -40,6 +51,7 @@ const repairTools = [
     id: 'tweezers',
     name: 'Щипцы',
     symbol: 'Щ',
+    icon: tweezersIcon,
     description: 'Извлекают торчащие нитки',
     effects: {
       paper: { removes: ['thread'], errorDamage: 'надрыв волокон' },
@@ -49,6 +61,7 @@ const repairTools = [
     id: 'japanese-paper',
     name: 'Японская бумага',
     symbol: 'Я',
+    icon: japanesePaperIcon,
     description: 'Метилцеллюлоза укрепляет разрывы и утраты',
     effects: {
       paper: { removes: ['tear', 'loss'], errorDamage: 'деформация бумаги' },

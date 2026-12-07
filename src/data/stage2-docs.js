@@ -52,7 +52,7 @@ const stageTwoDocuments = [
   },
   {
     id: 5,
-    cleanImg: './src/images/restartimg.jpg',
+    cleanImg: './src/images/zags_5.jpg',
     damages: [
       { id: 'dust-1', kind: 'dust', name: 'Пыль', position: [23, 23], affectsText: true },
       { id: 'dirt-1', kind: 'dirt', name: 'Загрязнение', position: [79, 45], affectsText: true },
