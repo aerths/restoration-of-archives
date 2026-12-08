@@ -145,7 +145,7 @@ h1 {
 }
 
 .badge-restore {
-    background: #527548;
+    background: #77736a;
 }
 
 .badge-keep {
@@ -740,13 +740,25 @@ h1 {
 
 .document-selection-page .document-card {
     min-height: 0;
-    height: 100%;
+    height: 66.67%;
+    align-self: center;
+    padding: clamp(8px, .8vw, 13px);
+    gap: clamp(5px, .67vh, 9px);
 }
 
 .document-selection-page .document-preview {
     height: auto;
     min-height: 0;
     flex: 1 1 0;
+}
+
+.document-selection-page .card-actions {
+    gap: clamp(4px, .53vw, 6px);
+}
+
+.document-selection-page .choice-button {
+    min-height: clamp(20px, 2.67vh, 24px);
+    padding: 2px 3px;
 }
 
 .document-selection-page .document-preview img {

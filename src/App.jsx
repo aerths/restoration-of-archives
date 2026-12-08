@@ -51,6 +51,13 @@ function ConditionLabel({ condition }) {
   return <span className="condition-label">{condition}</span>;
 }
 
+function CardTitle({ title }) {
+  const words = title.trim().split(/\s+/);
+  const lastWord = words.pop();
+
+  return <>{words.join(' ')}<br />{lastWord}</>;
+}
+
 function EnvironmentSlider({ type, value, range, disabled, onChange }) {
   const info = sliderInfo[type];
   const isSafe = isInSafeRange(value, range);
@@ -127,7 +134,7 @@ function DocumentCard({ document, choice, onChoose, onOpen }) {
         </span>}
         <span className="zoom-hint">Нажмите, чтобы рассмотреть</span>
       </button>
-      <h2>{document.title}</h2>
+      <h2><CardTitle title={document.title} /></h2>
       <div className="card-actions" aria-label={`Выбор для документа «${document.title}»`}>
         <button className={`choice-button keep-button ${choice === 'keep' ? 'selected' : ''}`} aria-pressed={choice === 'keep'} onClick={() => onChoose('keep')}>Оставить</button>
         <button className={`choice-button restore-button ${choice === 'restore' ? 'selected' : ''}`} aria-pressed={choice === 'restore'} onClick={() => onChoose('restore')}>На реставрацию</button>
