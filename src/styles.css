@@ -214,7 +214,7 @@ h1 {
     position: fixed;
     z-index: 2;
     right: clamp(10px, 2.5vw, 36px);
-    bottom: clamp(10px, 2.5vh, 28px);
+    bottom: clamp(42px, calc(2.5vh + 32px), 60px);
     left: clamp(10px, 2.5vw, 36px);
     display: flex;
     align-items: center;
@@ -743,7 +743,8 @@ h1 {
     height: 66.67%;
     align-self: center;
     padding: clamp(8px, .8vw, 13px);
-    gap: clamp(5px, .67vh, 9px);
+    justify-content: flex-start;
+    gap: 24px;
 }
 
 .document-selection-page .document-preview {
@@ -1086,6 +1087,26 @@ h1 {
     min-height: 0;
 }
 
+.document-modal-window {
+    height: 92vh;
+    height: 92dvh;
+    max-height: calc(100dvh - 16px);
+    gap: 18px;
+}
+
+.document-modal-window .document-info {
+    flex: 0 0 auto;
+    max-height: 42%;
+    margin-bottom: 0;
+    overflow-y: auto;
+}
+
+.document-modal-window .modal-image {
+    height: auto;
+    max-height: none;
+    flex: 1 1 auto;
+}
+
 .workbench.page-shell {
     padding-top: clamp(12px, 5vh, 64px);
     padding-bottom: 132px;
@@ -1106,7 +1127,8 @@ h1 {
 .restoration-card {
     display: flex;
     flex-direction: column;
-    gap: clamp(4px, .7vh, 9px);
+    align-self: start;
+    gap: clamp(2.6px, calc(1.4px + .21vh), 4.1px);
 }
 
 .restoration-card-header {
@@ -1127,8 +1149,9 @@ h1 {
 
 .sliders-list {
     flex: 1 1 auto;
-    align-content: space-around;
+    align-content: center;
     min-height: 0;
+    gap: clamp(4px, .5vh, 6px);
 }
 
 .slider-heading {
@@ -1147,7 +1170,7 @@ h1 {
 
 .fix-button {
     flex: 0 0 auto;
-    margin-top: clamp(4px, .8vh, 10px);
+    margin-top: clamp(1.2px, .24vh, 3px);
 }
 
 .action-bar {
@@ -1410,7 +1433,7 @@ h1 {
 }
 
 .workbench.page-shell {
-    padding: clamp(14px, 2.5vh, 32px) clamp(14px, 3vw, 42px) 88px;
+    padding: clamp(14px, 2.5vh, 32px) clamp(14px, 3vw, 42px) 124px;
 }
 
 .restoration-grid {
@@ -1430,6 +1453,10 @@ h1 {
 @media (max-width: 1050px) {
     .page-shell:not(.stage-two-shell) {
         padding: clamp(12px, 2.5vw, 26px);
+    }
+
+    .workbench.page-shell {
+        padding-bottom: 124px;
     }
 
     .documents-grid {
@@ -1461,7 +1488,7 @@ h1 {
     }
 
     .workbench.page-shell {
-        padding: 10px 8px 82px;
+        padding: 10px 8px 136px;
     }
 
     .restoration-grid {

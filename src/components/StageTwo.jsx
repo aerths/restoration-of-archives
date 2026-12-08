@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import stageTwoDocuments from '../data/stage2-docs.js';
 import repairTools from '../data/repair-tools.js';
 import HelpGuide from './HelpGuide.jsx';
@@ -14,17 +14,17 @@ import {
 import './StageTwo.css';
 
 const standardStepNames = [
-  'Фотофиксация',
-  'Очистка документа',
-  'Сушка',
-  'Итоговый снимок',
-  'Сравнение и оценка',
+  { name: 'Фотофиксация', number: '01' },
+  { name: 'Очистка и восстановление', number: '02–03' },
+  { name: 'Сушка', number: '04' },
+  { name: 'Итоговый снимок', number: '05' },
+  { name: 'Сравнение и оценка', number: '06' },
 ];
 const dryStepNames = [
-  'Фотофиксация',
-  'Очистка документа',
-  'Итоговый снимок',
-  'Сравнение и оценка',
+  { name: 'Фотофиксация', number: '01' },
+  { name: 'Очистка и восстановление', number: '02–03' },
+  { name: 'Итоговый снимок', number: '05' },
+  { name: 'Сравнение и оценка', number: '06' },
 ];
 
 const severityFactors = { массовый: 1, ценный: 1.2, ОЦД: 1.5 };
@@ -172,11 +172,30 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
   const [activeDocument, setActiveDocument] = useState(0);
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedTool, setSelectedTool] = useState(null);
+  const [heldTool, setHeldTool] = useState(null);
+  const lastHoveredDamageId = useRef(null);
   const session = sessions[activeDocument];
   const stepNames = session?.strategy === 'dry' ? dryStepNames : standardStepNames;
   const finalPhotoStepIndex = session?.strategy === 'dry' ? 2 : 3;
   const isResults = stepIndex === stepNames.length - 1;
+  const guideStepIndex = isResults ? 4 : session?.strategy === 'dry' && stepIndex === 2 ? 3 : stepIndex;
   const documentIsFailed = session?.mistakes >= 2;
+
+  useEffect(() => {
+    if (!heldTool) return undefined;
+    const moveTool = (event) => setHeldTool((current) => current
+      ? { ...current, x: event.clientX, y: event.clientY }
+      : current);
+    const releaseTool = () => setHeldTool(null);
+    window.addEventListener('pointermove', moveTool);
+    window.addEventListener('pointerup', releaseTool);
+    window.addEventListener('pointercancel', releaseTool);
+    return () => {
+      window.removeEventListener('pointermove', moveTool);
+      window.removeEventListener('pointerup', releaseTool);
+      window.removeEventListener('pointercancel', releaseTool);
+    };
+  }, [heldTool?.toolId]);
 
   const updateSession = (updater) => {
     setSessions((current) => current.map((item, index) => (
@@ -186,7 +205,8 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
 
   const recordToolAction = (phase, toolId, damageId) => {
     const tool = repairTools.find((item) => item.id === toolId);
-    const effect = tool?.effects[phase];
+    const effect = tool?.effects[phase]
+      || Object.entries(tool?.effects || {}).find(([effectPhase]) => effectPhase !== 'drying')?.[1];
     if (!effect) return;
 
     updateSession((current) => {
@@ -231,7 +251,21 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
     setSelectedTool(null);
   };
 
+  const handleHeldToolPointerUp = (event) => {
+    if (!heldTool) return;
+    const marker = window.document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-damage-id]');
+    const damageId = marker?.dataset.damageId;
+    if (damageId && lastHoveredDamageId.current !== damageId) {
+      applyCleaningTool(heldTool.toolId, damageId);
+    }
+    lastHoveredDamageId.current = null;
+  };
+
   const selectTool = (toolId) => setSelectedTool((current) => current === toolId ? null : toolId);
+  const startHoldingTool = (toolId, event) => {
+    lastHoveredDamageId.current = null;
+    setHeldTool({ toolId, x: event.clientX, y: event.clientY });
+  };
 
   const captureOriginal = () => updateSession((current) => ({
     ...current,
@@ -305,13 +339,14 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
 
   const progressOffsets = sessions.map((item) => (item.strategy === 'dry' ? dryStepNames : standardStepNames).length - 1);
   const progressTotal = progressOffsets.reduce((total, offset) => total + offset, 0);
+  const completedPreviousSteps = progressOffsets.slice(0, activeDocument).reduce((total, offset) => total + offset, 0);
   const progressValue = isResults
     ? progressTotal
-    : progressOffsets.slice(0, activeDocument).reduce((total, offset) => total + offset, 0) + stepIndex;
+    : completedPreviousSteps + stepIndex;
   const progressPercent = Math.round((progressValue / progressTotal) * 100);
 
   return (
-    <main className="page-shell stage-two-shell">
+    <main className="page-shell stage-two-shell" onPointerUp={handleHeldToolPointerUp}>
       <header className={`stage2-header ${stepIndex === 0 ? 'is-first-step' : ''}`}>
         <button className="back-link" type="button" onClick={onExit}>← Вернуться к выбору</button>
         <div className="stage2-progress" aria-label={`Выполнено ${progressPercent}%`}>
@@ -322,9 +357,9 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
           aria-label="Шаги реставрации"
           style={{ gridTemplateColumns: `repeat(${stepNames.length}, minmax(0, 1fr))` }}
         >
-          {stepNames.map((name, index) => (
+          {stepNames.map(({ name, number }, index) => (
             <li className={`${index === stepIndex ? 'is-current' : ''} ${index < stepIndex ? 'is-complete' : ''}`} key={name}>
-              <span>{String(index + 1).padStart(2, '0')}</span>
+              <span className={number.includes('–') ? 'stage-number-range' : ''}>{number}</span>
               <small>{name}</small>
             </li>
           ))}
@@ -336,13 +371,13 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
       ) : (
         <>
           {stepIndex === 0 && <InitialPhotoStep session={session} onCapture={captureOriginal} />}
-          {stepIndex === 1 && <CleaningStep session={session} selectedTool={selectedTool} onSelectTool={selectTool} onApplyTool={applyCleaningTool} />}
+          {stepIndex === 1 && <CleaningStep session={session} selectedTool={selectedTool} heldToolId={heldTool?.toolId} isToolHeld={Boolean(heldTool)} onHeldDamageHover={(damageId) => { lastHoveredDamageId.current = damageId; }} onSelectTool={selectTool} onToolPointerDown={startHoldingTool} onApplyTool={applyCleaningTool} />}
           {session.strategy !== 'dry' && stepIndex === 2 && <DryingStep onWrongTool={damageFromDrying} onDryComplete={markDried} />}
           {stepIndex === finalPhotoStepIndex && <FinalPhotoStep session={session} readability={getTextReadability(session)} onCapture={captureFinal} />}
           
           {!isResults && (
             <footer className={`stage2-action-bar ${stepIndex === 0 ? 'first-step-action-bar' : ''}`}>
-              <span>Шаг {stepIndex + 1} из {stepNames.length - 1} · документ {activeDocument + 1} из {sessions.length}</span>
+              <span>Этап {stepNames[stepIndex].number} из 06 · документ {activeDocument + 1} из {sessions.length}</span>
               <button className="archive-button" type="button" disabled={!canContinue || documentIsFailed} onClick={advanceStep}>
                 Продолжить <span aria-hidden="true">→</span>
               </button>
@@ -350,7 +385,16 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
           )}
         </>
       )}
-      <HelpGuide stage="restoration" stepIndex={stepIndex} />
+      <HelpGuide stage="restoration" stepIndex={guideStepIndex} stepNumber={stepNames[stepIndex]?.number} isComplete={isResults} />
+      {heldTool && (() => {
+        const tool = repairTools.find((item) => item.id === heldTool.toolId);
+        if (!tool) return null;
+        return (
+          <span className="held-tool-cursor" aria-hidden="true" style={{ left: heldTool.x, top: heldTool.y }}>
+            {tool.icon ? <img src={tool.icon} alt="" /> : tool.symbol}
+          </span>
+        );
+      })()}
       {documentIsFailed && (
         <div className="restoration-failure-backdrop">
           <section className="restoration-failure-dialog" role="dialog" aria-modal="true" aria-labelledby="restoration-failure-title">

@@ -159,7 +159,7 @@ function DocumentModal({ document, onClose }) {
 
   return (
     <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className="modal-window" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <section className="modal-window document-modal-window" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <button className="modal-close" onClick={onClose} aria-label="Закрыть окно">×</button>
         <div className="document-info">
           <p className="eyebrow">Архивная карточка</p>
@@ -230,14 +230,29 @@ function SelectionErrorModal({ onClose }) {
   );
 }
 
+function StorageSettingsErrorModal({ onRetry }) {
+  return (
+    <div className="modal-backdrop selection-error-backdrop">
+      <section className="modal-window selection-error-window" role="alertdialog" aria-modal="true" aria-labelledby="storage-error-title" aria-describedby="storage-error-message">
+        <p className="eyebrow">Проверка условий хранения</p>
+        <h2 id="storage-error-title">Условия настроены неправильно</h2>
+        <p id="storage-error-message">Исправьте параметры, которые находятся вне зелёной зоны, и попробуйте снова.</p>
+        <button className="continue-button" type="button" onClick={onRetry}>Попробовать снова</button>
+      </section>
+    </div>
+  );
+}
+
 function Workbench({ selectedDocuments, onBack }) {
   const [results, setResults] = useState(() => selectedDocuments.map(createWorkbenchResult));
   const [showStageTwo, setShowStageTwo] = useState(false);
+  const [showStorageError, setShowStorageError] = useState(false);
   const allFixed = results.length > 0 && results.every((result) => result.fixed);
 
   useEffect(() => {
     setResults(selectedDocuments.map(createWorkbenchResult));
     setShowStageTwo(false);
+    setShowStorageError(false);
   }, [selectedDocuments]);
 
   if (showStageTwo) {
@@ -262,6 +277,21 @@ function Workbench({ selectedDocuments, onBack }) {
       : result));
   };
 
+  const continueToRestoration = () => {
+    if (results.some((result) => result.documentState.damages.length > 0)) {
+      setShowStorageError(true);
+      return;
+    }
+    setShowStageTwo(true);
+  };
+
+  const retryStorageSettings = () => {
+    setResults((current) => current.map((result) => result.documentState.damages.length > 0
+      ? { ...result, fixed: false }
+      : result));
+    setShowStorageError(false);
+  };
+
   return (
     <main className="workbench page-shell">
       <header className="page-header workbench-header">
@@ -278,9 +308,10 @@ function Workbench({ selectedDocuments, onBack }) {
       </section> : <p className="empty-note">Вы не выбрали документы для реставрации.</p>}
       <footer className="action-bar stage-action-bar">
         <span className="marked-count" aria-live="polite">Зафиксировано: {results.filter((result) => result.fixed).length} из {results.length}</span>
-        <button className="continue-button" disabled={!allFixed} onClick={() => setShowStageTwo(true)}>Перейти к реставрации <span aria-hidden="true">→</span></button>
+        <button className="continue-button" disabled={!allFixed} onClick={continueToRestoration}>Перейти к реставрации <span aria-hidden="true">→</span></button>
       </footer>
       <HelpGuide stage="environment" />
+      {showStorageError && <StorageSettingsErrorModal onRetry={retryStorageSettings} />}
     </main>
   );
 }

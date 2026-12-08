@@ -279,10 +279,34 @@
     right: auto;
     bottom: auto;
     left: 50%;
-    width: min(520px, calc(100vw - 32px));
-    max-height: calc(100dvh - 40px);
+    width: 80vw;
+    height: 80vh;
+    height: 80dvh;
+    max-width: none;
+    max-height: 80vh;
+    max-height: 80dvh;
+    padding: clamp(24px, 5vh, 64px);
     overflow-y: auto;
     transform: translate(-50%, -50%);
+}
+
+.help-guide-backdrop .help-guide-panel .eyebrow {
+    margin: 0 52px 20px 0;
+    font-size: clamp(1rem, 2vh, 1.35rem);
+}
+
+.help-guide-backdrop .help-guide-panel h2 {
+    margin: 0 48px 24px 0;
+    font-size: clamp(1.6rem, 4vh, 3rem);
+    line-height: 1.2;
+}
+
+.help-guide-backdrop .help-guide-panel ol {
+    gap: clamp(16px, 2.5vh, 30px);
+    margin-top: 0;
+    padding-left: 1.5em;
+    font-size: clamp(1rem, 2.2vh, 1.55rem);
+    line-height: 1.55;
 }
 
 .help-guide-backdrop .help-guide-panel::after {

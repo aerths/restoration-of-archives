@@ -16,7 +16,7 @@ const damageExplanations = {
   fading: 'Выцветание снизило контраст текста и изображения.',
 };
 
-export function DefectMarker({ damage, onClick, onDrop, isExplanationOpen, onToggleExplanation, suppressExplanation = false }) {
+export function DefectMarker({ damage, onClick, onHover, onDrop, isExplanationOpen, onToggleExplanation, suppressExplanation = false }) {
   const [left, top] = damage.position || [50, 50];
   const isRemoved = damage.status === 'removed';
 
@@ -25,6 +25,7 @@ export function DefectMarker({ damage, onClick, onDrop, isExplanationOpen, onTog
       className={`defect-marker defect-${damage.kind} ${damage.source === 'stage1' ? 'marker-stage1' : ''} ${damage.status === 'softened' ? 'is-softened' : ''} ${damage.error ? 'has-error' : ''} ${damage.repaired ? 'is-repaired' : ''}`}
       style={{ left: `${left}%`, top: `${top}%` }}
       type="button"
+      data-damage-id={damage.id}
       aria-expanded={isExplanationOpen}
       aria-haspopup="true"
       aria-label={`${damage.name}${damage.status === 'softened' ? ', размочен' : ''}`}
@@ -32,6 +33,7 @@ export function DefectMarker({ damage, onClick, onDrop, isExplanationOpen, onTog
         if (!suppressExplanation) onToggleExplanation(damage);
         onClick?.(damage.id);
       }}
+      onPointerEnter={() => onHover?.(damage.id)}
       onDragOver={(event) => { if (onDrop) event.preventDefault(); }}
       onDrop={(event) => {
         if (!onDrop) return;
@@ -52,6 +54,7 @@ export function DocumentCanvas({
   interactive = false,
   selectedTool,
   onDamageClick,
+  onDamageHover,
   onToolDrop,
   showRemoved = false,
 }) {
@@ -94,6 +97,7 @@ export function DocumentCanvas({
           key={damage.id}
           damage={damage}
           onClick={interactive ? onDamageClick : undefined}
+          onHover={interactive ? onDamageHover : undefined}
           onDrop={interactive ? onToolDrop : undefined}
           isExplanationOpen={activeExplanation?.id === damage.id}
           suppressExplanation={Boolean(selectedTool)}
@@ -115,7 +119,7 @@ export function DocumentCanvas({
   );
 }
 
-export function ToolPalette({ tools, selectedTool, onSelect, disabledTools = [] }) {
+export function ToolPalette({ tools, selectedTool, onSelect, onToolPointerDown, disabledTools = [] }) {
   return (
     <div className="tool-palette" aria-label="Инструменты">
       {tools.map((tool) => {
@@ -125,11 +129,10 @@ export function ToolPalette({ tools, selectedTool, onSelect, disabledTools = [] 
             className={`tool-card ${selectedTool === tool.id ? 'is-selected' : ''} ${disabled ? 'is-disabled' : ''}`}
             key={tool.id}
             type="button"
-            draggable={!disabled}
             disabled={disabled}
             aria-pressed={selectedTool === tool.id}
             onClick={() => onSelect(tool.id)}
-            onDragStart={(event) => event.dataTransfer.setData('text/plain', tool.id)}
+            onPointerDown={(event) => onToolPointerDown?.(tool.id, event)}
           >
             <span className="tool-symbol" aria-hidden="true">
               {tool.icon ? <img src={tool.icon} alt="" /> : tool.symbol}
@@ -183,7 +186,7 @@ export function InitialPhotoStep({ session, onCapture }) {
   );
 }
 
-export function CleaningStep({ session, selectedTool, onSelectTool, onApplyTool }) {
+export function CleaningStep({ session, selectedTool, heldToolId, isToolHeld, onHeldDamageHover, onSelectTool, onApplyTool, onToolPointerDown }) {
   const tools = repairTools.filter((tool) => tool.effects.dry || tool.effects.paper);
   const disabledTools = session.strategy !== 'water' ? ['water-cloth'] : [];
   const remaining = session.damages.filter((damage) => (dryKinds.includes(damage.kind) || paperKinds.includes(damage.kind)) && damage.status !== 'removed');
@@ -193,7 +196,7 @@ export function CleaningStep({ session, selectedTool, onSelectTool, onApplyTool 
       <StepHeading
         eyebrow="Шаг 2 · очистка документа"
         title="Очистите документ и восстановите бумагу"
-        description="Выберите подходящий инструмент, затем нажмите на метку. Ошибка подсветит выбранное повреждение красным цветом."
+        description="Зажмите подходящий инструмент и наведите его на метку повреждения. Ошибка подсветит выбранный участок красным цветом."
       />
       <div className="work-area">
         <div className="work-document-panel">
@@ -203,16 +206,21 @@ export function CleaningStep({ session, selectedTool, onSelectTool, onApplyTool 
             cleanImage={session.cleanImg}
             interactive
             selectedTool={selectedTool}
-            onDamageClick={(damageId) => selectedTool && onApplyTool(selectedTool, damageId)}
+            onDamageClick={(damageId) => !isToolHeld && selectedTool && onApplyTool(selectedTool, damageId)}
+            onDamageHover={(damageId) => {
+              if (!isToolHeld || !heldToolId) return;
+              onHeldDamageHover(damageId);
+              onApplyTool(heldToolId, damageId);
+            }}
             onToolDrop={onApplyTool}
           />
           <p className="canvas-caption">Осталось повреждений: {remaining.length}</p>
         </div>
         <aside className="tool-side-panel">
           <h3>Инструменты</h3>
-          <ToolPalette tools={tools} selectedTool={selectedTool} onSelect={onSelectTool} disabledTools={disabledTools} />
+          <ToolPalette tools={tools} selectedTool={selectedTool} onSelect={onSelectTool} onToolPointerDown={onToolPointerDown} disabledTools={disabledTools} />
           {session.strategy !== 'water' && <p className="warning-note compact-note">Влажная салфетка недоступна при сухой обработке.</p>}
-          <p className="interaction-hint">Сначала выберите инструмент, затем нажмите на соответствующую точку.</p>
+          <p className="interaction-hint">Зажмите инструмент и наведите его на соответствующее повреждение.</p>
         </aside>
       </div>
     </section>
