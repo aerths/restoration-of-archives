@@ -195,15 +195,16 @@ function StartInstructionsModal({ onClose }) {
     <div className="modal-backdrop start-instructions-backdrop">
       <section className="modal-window start-instructions-window" role="dialog" aria-modal="true" aria-labelledby="start-instructions-title">
         <button className="modal-close" type="button" onClick={onClose} aria-label="Закрыть инструкцию и начать игру">×</button>
-        <p className="eyebrow">Архивная миссия · брифинг</p>
-        <h2 id="start-instructions-title">Перед началом игры</h2>
+        <p className="eyebrow">Архивная миссия</p>
+        <h2 id="start-instructions-title">Правила игры</h2>
         <p className="start-instructions-intro">Вам предстоит оценить состояние архивных документов и подготовить часть из них к реставрации.</p>
         <ol className="start-instructions-list">
-          <li>Просмотрите карточки документов. Нажмите на изображение, чтобы прочитать описание и рассмотреть состояние.</li>
-          <li>Отправьте на реставрацию два документа, а остальные отметьте как «Оставить».</li>
-          <li>После выбора всех документов нажмите «Перейти к реставрации» и выполните задания по этапам.</li>
+          <li><strong>Первичный осмотр.</strong> Просмотрите карточки документов: нажмите на изображение, чтобы прочитать описание и рассмотреть состояние. Необходимо правильно определить документы, которые нуждаются в реставрации.</li>
+          <li><strong>Подготовка среды.</strong> Для каждого выбранного документа настройте температуру, влажность и освещение в безопасном диапазоне и зафиксируйте параметры.</li>
+          <li><strong>Реставрация.</strong> Сделайте исходный снимок, удалите загрязнения и повреждения подходящими инструментами.</li>
+          <li><strong>Сушка.</strong> Высушите документ правильным способом.</li>
+          <li><strong>Сравнение и оценка.</strong> Сделайте итоговый снимок, сравните его с исходным и посмотрите, как качество реставрации повлияло на результат.</li>
         </ol>
-        <p className="start-instructions-hint">Закройте это окно крестиком в правом верхнем углу, чтобы начать.</p>
       </section>
     </div>
   );
