@@ -1,5 +1,14 @@
 import { useEffect, useState } from 'react';
 import repairTools from '../data/repair-tools.js';
+import dryerImage from '../icons/fen.jpg';
+import ironImage from '../icons/utyg.jpg';
+import blotterImage from '../icons/filt_with_gruz.jpg';
+
+const dryingImages = {
+  dryer: dryerImage,
+  iron: ironImage,
+  blotter: blotterImage,
+};
 
 const dryKinds = ['dust', 'dirt', 'crust'];
 const paperKinds = ['glue', 'thread', 'tear', 'loss'];
@@ -119,14 +128,14 @@ export function DocumentCanvas({
   );
 }
 
-export function ToolPalette({ tools, selectedTool, onSelect, onToolPointerDown, disabledTools = [] }) {
+export function ToolPalette({ tools, selectedTool, onSelect, onToolPointerDown, disabledTools = [], drying = false }) {
   return (
     <div className="tool-palette" aria-label="Инструменты">
       {tools.map((tool) => {
         const disabled = disabledTools.includes(tool.id);
         return (
           <button
-            className={`tool-card ${selectedTool === tool.id ? 'is-selected' : ''} ${disabled ? 'is-disabled' : ''}`}
+            className={`tool-card ${drying ? 'drying-tool-card' : ''} ${selectedTool === tool.id ? 'is-selected' : ''} ${disabled ? 'is-disabled' : ''}`}
             key={tool.id}
             type="button"
             disabled={disabled}
@@ -134,11 +143,17 @@ export function ToolPalette({ tools, selectedTool, onSelect, onToolPointerDown, 
             onClick={() => onSelect(tool.id)}
             onPointerDown={(event) => onToolPointerDown?.(tool.id, event)}
           >
-            <span className="tool-symbol" aria-hidden="true">
-              {tool.icon ? <img src={tool.icon} alt="" /> : tool.symbol}
-            </span>
             <span className="tool-name">{tool.name}</span>
-            <span className="tool-description">{tool.description}</span>
+            {drying ? (
+              <span className="drying-tool-image" aria-hidden="true"><img src={dryingImages[tool.id]} alt="" /></span>
+            ) : (
+              <>
+                <span className="tool-symbol" aria-hidden="true">
+                  {tool.icon ? <img src={tool.icon} alt="" /> : tool.symbol}
+                </span>
+                <span className="tool-description">{tool.description}</span>
+              </>
+            )}
             {disabled && <span className="tool-lock">Заблокировано тестом</span>}
           </button>
         );
@@ -165,7 +180,6 @@ export function InitialPhotoStep({ session, onCapture }) {
       <StepHeading
         eyebrow="Шаг 1 · фотофиксация"
         title="Зафиксируйте исходное состояние"
-        description="Снимок и перечень дефектов останутся неизменными до завершения работы."
       />
       <div className="photo-layout">
         <div className="photo-document-panel">
@@ -196,7 +210,6 @@ export function CleaningStep({ session, selectedTool, heldToolId, isToolHeld, on
       <StepHeading
         eyebrow="Шаг 2 · очистка документа"
         title="Очистите документ и восстановите бумагу"
-        description="Зажмите подходящий инструмент и наведите его на метку повреждения. Ошибка подсветит выбранный участок красным цветом."
       />
       <div className="work-area">
         <div className="work-document-panel">
@@ -256,9 +269,8 @@ export function DryingStep({ onWrongTool, onDryComplete }) {
   return (
     <section className="restoration-step">
       <StepHeading
-        eyebrow="Шаг 4 · сушка"
+        eyebrow="Шаг 3 · сушка"
         title="Высушите документ без нагрева"
-        description="Положите документ под фильтровальную бумагу с небольшим грузом. Фен и утюг запрещены."
       />
       <div className="drying-layout">
         <div className={`drying-illustration ${drying ? 'is-drying' : ''}`} aria-hidden="true">
@@ -269,10 +281,8 @@ export function DryingStep({ onWrongTool, onDryComplete }) {
         </div>
         <div className="drying-options tool-side-panel">
           <h3>Способ сушки</h3>
-          <ToolPalette tools={tools} onSelect={selectTool} selectedTool={drying ? 'blotter' : null} />
-          <p className={drying ? 'drying-message is-active' : 'drying-message'} role="status">
-            {message || 'Безопасный способ сохранит форму и волокна бумаги.'}
-          </p>
+          <ToolPalette tools={tools} onSelect={selectTool} selectedTool={drying ? 'blotter' : null} drying />
+          
         </div>
       </div>
     </section>

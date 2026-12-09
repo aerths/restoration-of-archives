@@ -1,7 +1,7 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Orbitron:wght@500;600;700&family=Rajdhani:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
-    font-family: 'DM Sans', sans-serif;
+    font-family: 'Inter', sans-serif;
     color: #30271e;
     background: #e9dfca;
     font-synthesis: none;
@@ -9,6 +9,7 @@
 
 * {
     box-sizing: border-box;
+    font-family: 'Inter', sans-serif !important;
 }
 
 html,

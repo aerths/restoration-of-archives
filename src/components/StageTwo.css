@@ -1099,7 +1099,36 @@
 }
 
 .drying-options .tool-card {
-    min-height: 128px;
+    min-height: 92px;
+}
+
+.drying-options .drying-tool-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    text-align: center;
+}
+
+.drying-options .drying-tool-card .tool-name {
+    width: 100%;
+    text-align: center;
+}
+
+.drying-tool-image {
+    display: grid;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    place-items: center;
+}
+
+.drying-tool-image img {
+    display: block;
+    max-width: 100%;
+    max-height: 110px;
+    object-fit: contain;
 }
 
 .drying-message {
@@ -1855,6 +1884,23 @@
 
 .drying-options .tool-card {
     min-height: 0;
+}
+
+.drying-options .tool-palette {
+    flex: 0 0 auto;
+    grid-auto-rows: auto;
+    align-content: start;
+    margin-block: auto;
+}
+
+.drying-options .drying-tool-card {
+    height: auto;
+    min-height: 0;
+    align-self: start;
+}
+
+.drying-options .drying-tool-image {
+    flex: 0 0 auto;
 }
 
 .stage2-action-bar {

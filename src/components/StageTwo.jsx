@@ -18,13 +18,13 @@ const standardStepNames = [
   { name: 'Очистка и восстановление', number: '02–03' },
   { name: 'Сушка', number: '04' },
   { name: 'Итоговый снимок', number: '05' },
-  { name: 'Сравнение и оценка', number: '06' },
+  // { name: 'Сравнение и оценка', number: '06' },
 ];
 const dryStepNames = [
   { name: 'Фотофиксация', number: '01' },
   { name: 'Очистка и восстановление', number: '02–03' },
   { name: 'Итоговый снимок', number: '05' },
-  { name: 'Сравнение и оценка', number: '06' },
+  // { name: 'Сравнение и оценка', number: '06' },
 ];
 
 const severityFactors = { массовый: 1, ценный: 1.2, ОЦД: 1.5 };
@@ -177,7 +177,7 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
   const session = sessions[activeDocument];
   const stepNames = session?.strategy === 'dry' ? dryStepNames : standardStepNames;
   const finalPhotoStepIndex = session?.strategy === 'dry' ? 2 : 3;
-  const isResults = stepIndex === stepNames.length - 1;
+  const isResults = stepIndex >= stepNames.length;
   const guideStepIndex = isResults ? 4 : session?.strategy === 'dry' && stepIndex === 2 ? 3 : stepIndex;
   const documentIsFailed = session?.mistakes >= 2;
 
@@ -309,11 +309,11 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
   const advanceStep = () => {
     setSelectedTool(null);
     if (stepIndex === finalPhotoStepIndex) {
-      if (activeDocument < sessions.length - 1) {
-        setActiveDocument((current) => current + 1);
-        setStepIndex(0);
-      } else {
-        setStepIndex(stepNames.length - 1);
+        if (activeDocument < sessions.length - 1) {
+          setActiveDocument((current) => current + 1);
+          setStepIndex(0);
+        } else {
+          setStepIndex(stepNames.length);
       }
       return;
     }
@@ -324,8 +324,9 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
     setSessions((current) => current.map((item, index) => (
       index === activeDocument ? createSession(results[index]) : item
     )));
-    setStepIndex(0);
     setSelectedTool(null);
+    setHeldTool(null);
+    lastHoveredDamageId.current = null;
   };
 
   if (!session && !isResults) {

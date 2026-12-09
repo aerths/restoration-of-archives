@@ -96,11 +96,13 @@ export default function HelpGuide({ stage, stepIndex = 0, stepNumber = String(st
         <div className={`help-guide-backdrop ${positionClass}`} onMouseDown={(event) => { if (event.target === event.currentTarget) setIsOpen(false); }}>
           <section className="help-guide-panel" id="help-guide-panel" role="dialog" aria-modal="true" aria-labelledby="help-guide-title">
             <button className="help-guide-close" type="button" aria-label="Закрыть инструкцию" onClick={() => setIsOpen(false)}>×</button>
-            <p className="eyebrow">{content.eyebrow}</p>
-            <h2 id="help-guide-title">{content.title}</h2>
-            <ol>
-              {content.instructions.map((instruction) => <li key={instruction}>{instruction}</li>)}
-            </ol>
+            <div className="help-guide-content">
+              <p className="eyebrow">{content.eyebrow}</p>
+              <h2 id="help-guide-title">{content.title}</h2>
+              <ol>
+                {content.instructions.map((instruction) => <li key={instruction}>{instruction}</li>)}
+              </ol>
+            </div>
           </section>
         </div>
       )}
