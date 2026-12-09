@@ -173,7 +173,15 @@ function StepHeading({ eyebrow, title, description }) {
 }
 
 export function InitialPhotoStep({ session, onCapture }) {
+  const [isFlashActive, setIsFlashActive] = useState(false);
   const damageList = session.originalSnapshot?.damages || session.damages.filter((damage) => damage.status !== 'removed');
+
+  const captureSnapshot = () => {
+    if (session.originalSnapshot) return;
+    setIsFlashActive(true);
+    window.setTimeout(() => setIsFlashActive(false), 520);
+    onCapture();
+  };
 
   return (
     <section className="restoration-step initial-photo-step">
@@ -183,14 +191,17 @@ export function InitialPhotoStep({ session, onCapture }) {
       />
       <div className="photo-layout">
         <div className="photo-document-panel">
-          <DocumentCanvas
-            document={session.document}
-            damages={damageList}
-            image={session.originalSnapshot?.image}
-          />
+          <div className={`snapshot-flash-frame ${isFlashActive ? 'is-flashing' : ''}`}>
+            <DocumentCanvas
+              document={session.document}
+              damages={damageList}
+              image={session.originalSnapshot?.image}
+            />
+            <span className="snapshot-flash" aria-hidden="true" />
+          </div>
           <div className="photo-panel-footer">
             <p className="canvas-caption">{session.document.title}</p>
-            <button className="archive-button" type="button" onClick={onCapture} disabled={Boolean(session.originalSnapshot)}>
+            <button className="archive-button" type="button" onClick={captureSnapshot} disabled={Boolean(session.originalSnapshot)}>
               {session.originalSnapshot ? 'Снимок сохранён' : 'Сделать снимок'}
             </button>
           </div>
@@ -289,59 +300,57 @@ export function DryingStep({ onWrongTool, onDryComplete }) {
   );
 }
 
-function DamageList({ damages }) {
-  if (!damages.length) return <p className="no-damages">Видимых дефектов не осталось.</p>;
-  return <ul className="damage-list">{damages.map((damage) => <li key={damage.id}>{damage.name}</li>)}</ul>;
-}
+export function FinalPhotoStep({ session, onCapture }) {
+  const [isFlashActive, setIsFlashActive] = useState(false);
 
-export function FinalPhotoStep({ session, readability, onCapture }) {
-  if (!session.finalSnapshot) {
+  const captureSnapshot = () => {
+    setIsFlashActive(true);
+    window.setTimeout(() => setIsFlashActive(false), 520);
+    onCapture();
+  };
+
+  if (session.finalSnapshot) {
     return (
       <section className="restoration-step">
         <StepHeading
           eyebrow="Шаг 5 · итоговая фотофиксация"
-          title="Сохраните результат реставрации"
-          description="Сделайте второй снимок. Он будет сопоставлен с неизменённым исходным состоянием."
+          title="Итоговый снимок сохранён"
+          description="Работа с этим документом завершена. Продолжите, чтобы перейти к следующему документу."
         />
         <div className="final-photo-prompt">
-          <DocumentCanvas document={session.document} damages={session.damages} cleanImage={session.cleanImg} />
+          <div className={`snapshot-flash-frame ${isFlashActive ? 'is-flashing' : ''}`}>
+            <DocumentCanvas document={session.document} damages={session.damages} cleanImage={session.cleanImg} />
+            <span className="snapshot-flash" aria-hidden="true" />
+          </div>
           <div>
             <p className="card-kicker">После реставрации</p>
             <h3>{session.document.title}</h3>
-            <p>На изображении останутся только необработанные дефекты и следы ошибок.</p>
-            <button className="archive-button" type="button" onClick={onCapture}>Сделать итоговый снимок</button>
+            <p>Снимок сохранён. Сравнение исходного состояния и результата будет доступно в конце игры.</p>
+            <button className="archive-button" type="button" disabled>Итоговый снимок сохранён</button>
           </div>
         </div>
       </section>
     );
   }
 
-  const startImage = session.originalSnapshot?.image || session.document.img;
-  const endImage = session.finalSnapshot.image;
-
   return (
     <section className="restoration-step">
       <StepHeading
-        eyebrow="Сравнение и оценка"
-        title="До и после реставрации"
-        description="Исходный снимок сохранён отдельно. Чистое изображение документа показывается, если оно есть в архивных данных."
+        eyebrow="Шаг 5 · итоговая фотофиксация"
+        title="Сохраните результат реставрации"
+        description="Сделайте итоговый снимок. Сравнение с исходным состоянием будет доступно в конце игры."
       />
-      <div className="comparison-grid">
-        <article className="comparison-card">
-          <div className="comparison-title"><span>01</span><h3>Исходное состояние</h3></div>
-          <DocumentCanvas document={session.document} damages={session.originalSnapshot?.damages || []} image={startImage} />
-          <DamageList damages={session.originalSnapshot?.damages || []} />
-        </article>
-        <article className="comparison-card is-after">
-          <div className="comparison-title"><span>02</span><h3>После реставрации</h3></div>
-           <DocumentCanvas document={session.document} damages={session.finalSnapshot.damages} image={endImage} cleanImage={session.cleanImg} />
-          <DamageList damages={session.finalSnapshot.damages} />
-        </article>
-      </div>
-      <div className="readability-result">
-        <span>Читаемость текста</span>
-        <strong>{readability}%</strong>
-        <div className="readability-track"><span style={{ width: `${readability}%` }} /></div>
+      <div className="final-photo-prompt">
+        <div className={`snapshot-flash-frame ${isFlashActive ? 'is-flashing' : ''}`}>
+          <DocumentCanvas document={session.document} damages={session.damages} cleanImage={session.cleanImg} />
+          <span className="snapshot-flash" aria-hidden="true" />
+        </div>
+        <div>
+          <p className="card-kicker">После реставрации</p>
+          <h3>{session.document.title}</h3>
+          <p>На изображении останутся только необработанные дефекты и следы ошибок.</p>
+          <button className="archive-button" type="button" onClick={captureSnapshot}>Сделать итоговый снимок</button>
+        </div>
       </div>
     </section>
   );

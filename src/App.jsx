@@ -210,6 +210,42 @@ function StartInstructionsModal({ onClose }) {
   );
 }
 
+function StorageSettingsIntroModal({ selectedDocuments, onClose }) {
+  useEffect(() => {
+    const previousOverflow = window.document.body.style.overflow;
+    window.document.body.style.overflow = 'hidden';
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onClose]);
+
+  return (
+    <div className="modal-backdrop start-instructions-backdrop">
+      <section className="modal-window start-instructions-window" role="dialog" aria-modal="true" aria-labelledby="storage-intro-title">
+        <button className="modal-close" type="button" onClick={onClose} aria-label="Закрыть пояснение">×</button>
+        <p className="eyebrow">Этап 1 · подготовка среды</p>
+        <h2 id="storage-intro-title">Почему важны условия хранения</h2>
+        <p className="start-instructions-intro">Температура влияет на скорость старения бумаги, влажность помогает избежать пересыхания и плесени, а избыток света приводит к выцветанию. Чем ценнее документ, тем уже безопасный диапазон.</p>
+        <ol className="start-instructions-list">
+          {selectedDocuments.map((document) => {
+            const ranges = safeRanges[document.category];
+            return (
+              <li key={document.id}>
+                <strong>{document.title}</strong> · категория «{document.category}». Выставьте температуру {ranges.temperature[0]}–{ranges.temperature[1]}, влажность {ranges.humidity[0]}–{ranges.humidity[1]} и освещение {ranges.light[0]}–{ranges.light[1]}. Эти границы учитывают ценность документа и помогают предотвратить новые повреждения.
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+    </div>
+  );
+}
+
 function SelectionErrorModal({ onClose }) {
   useEffect(() => {
     const handleKeyDown = (event) => {
@@ -248,6 +284,7 @@ function Workbench({ selectedDocuments, onBack }) {
   const [results, setResults] = useState(() => selectedDocuments.map(createWorkbenchResult));
   const [showStageTwo, setShowStageTwo] = useState(false);
   const [showStorageError, setShowStorageError] = useState(false);
+  const [showStorageIntro, setShowStorageIntro] = useState(true);
   const allFixed = results.length > 0 && results.every((result) => result.fixed);
 
   useEffect(() => {
@@ -313,6 +350,7 @@ function Workbench({ selectedDocuments, onBack }) {
       </footer>
       <HelpGuide stage="environment" />
       {showStorageError && <StorageSettingsErrorModal onRetry={retryStorageSettings} />}
+      {showStorageIntro && <StorageSettingsIntroModal selectedDocuments={selectedDocuments} onClose={() => setShowStorageIntro(false)} />}
     </main>
   );
 }

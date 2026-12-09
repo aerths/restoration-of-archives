@@ -18,16 +18,12 @@ const standardStepNames = [
   { name: 'Очистка и восстановление', number: '02–03' },
   { name: 'Сушка', number: '04' },
   { name: 'Итоговый снимок', number: '05' },
-  // { name: 'Сравнение и оценка', number: '06' },
 ];
 const dryStepNames = [
   { name: 'Фотофиксация', number: '01' },
   { name: 'Очистка и восстановление', number: '02–03' },
   { name: 'Итоговый снимок', number: '05' },
-  // { name: 'Сравнение и оценка', number: '06' },
 ];
-
-const severityFactors = { массовый: 1, ценный: 1.2, ОЦД: 1.5 };
 
 function createSession(result) {
   const documentData = stageTwoDocuments.find((item) => item.id === result.document.id);
@@ -60,103 +56,75 @@ function createSession(result) {
   };
 }
 
-function getTextReadability(session) {
-  const textDamages = session.damages.filter((damage) => !damage.secondary && damage.affectsText);
-  const removedCount = textDamages.filter((damage) => damage.status === 'removed').length;
-  const basePercent = textDamages.length ? (removedCount / textDamages.length) * 100 : 100;
-  const secondaryCount = session.damages.filter((damage) => damage.secondary).length;
-  return Math.max(0, Math.min(100, Math.round(basePercent - secondaryCount * 4)));
-}
+function BeforeAfterSlider({ session }) {
+  const [position, setPosition] = useState(50);
+  const secondaryDamages = session.finalSnapshot.damages.filter((damage) => damage.secondary);
 
-function getSessionScore(session) {
-  const textDamages = session.damages.filter((damage) => !damage.secondary && damage.affectsText);
-  const removedText = textDamages.filter((damage) => damage.status === 'removed').length;
-  const secondaryCount = session.damages.filter((damage) => damage.secondary).length;
-  const remainingPaper = session.damages.filter((damage) => (
-    !damage.secondary && paperKinds.includes(damage.kind) && damage.status !== 'removed'
-  )).length;
-  const readability = getTextReadability(session);
-  const actionCount = session.correctActions + session.mistakes;
-  const actionAccuracy = actionCount ? (session.correctActions / actionCount) * 100 : 100;
-  const paperStrength = Math.max(0, Math.min(100, Math.round(actionAccuracy - session.mistakes * 4 - remainingPaper * 8 - secondaryCount * 2)));
-  const secondarySafety = Math.max(0, 100 - secondaryCount * 12);
-  const strategyBonus = session.document.category === 'ОЦД' && session.strategy === 'dry' ? 15 : 0;
-  const rawScore = Math.max(0, readability + paperStrength + secondarySafety + strategyBonus);
-  const factor = severityFactors[session.document.category] || 1;
-
-  return {
-    readability,
-    paperStrength,
-    secondarySafety,
-    secondaryCount,
-    strategyBonus,
-    factor,
-    score: Math.round(rawScore * factor),
-    removedText,
-    totalText: textDamages.length,
-  };
+  return (
+    <div className="before-after-slider">
+      <img
+        className="comparison-slider-image"
+        src={session.originalSnapshot?.image || session.document.img}
+        alt={`Исходное состояние: ${session.document.title}`}
+      />
+      <div className="comparison-after-layer" style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}>
+        {secondaryDamages.length ? (
+          <div className="result-document-preview">
+            <DocumentCanvas document={session.document} damages={secondaryDamages} image={session.cleanImg} />
+          </div>
+        ) : (
+          <img className="comparison-slider-image" src={session.cleanImg || session.finalSnapshot.image} alt={`После реставрации: ${session.document.title}`} />
+        )}
+      </div>
+      <span className="comparison-slider-label before-label">До</span>
+      <span className="comparison-slider-label after-label">После</span>
+      <span className="comparison-slider-divider" style={{ left: `${position}%` }} aria-hidden="true"><span>↔</span></span>
+      <input
+        className="comparison-slider-control"
+        type="range"
+        min="0"
+        max="100"
+        value={position}
+        aria-label={`Сравнить исходный документ и результат реставрации: ${session.document.title}`}
+        onChange={(event) => setPosition(Number(event.target.value))}
+      />
+    </div>
+  );
 }
 
 function ResultsStep({ sessions, onNewTask, onExit }) {
   const [activeResultIndex, setActiveResultIndex] = useState(0);
-  const scoredSessions = sessions.map((session) => ({ session, score: getSessionScore(session) }));
-  const totalScore = scoredSessions.reduce((total, item) => total + item.score.score, 0);
-  const activeResult = scoredSessions[activeResultIndex];
+  const activeSession = sessions[activeResultIndex];
 
   return (
     <section className="stage2-results">
       <p className="eyebrow">Этап 2 · завершён</p>
-      <h2>Реставрация завершена</h2>
-      <div className="overall-score-card">
-        <div>
-          <span>Итоговый балл</span>
-          <strong>{totalScore}</strong>
-        </div>
-        <div className="score-seal" aria-hidden="true">АРХИВ<br />СОХРАНЁН</div>
-      </div>
+      <h2>Итоги реставрации</h2>
+      <p className="results-intro">Сравните исходное состояние каждого документа с результатом. Передвигайте разделитель на изображении.</p>
       <div className="results-document-carousel" aria-label="Сравнение документов">
         <div className="results-document-list" aria-live="polite">
-          {activeResult && (() => {
-            const { session, score } = activeResult;
-            return (
-          <article className="result-item stage2-result-item" key={session.document.id}>
-            <div className="result-heading">
-              <div>
-                <p className="card-kicker">{session.document.category} · коэффициент {score.factor.toFixed(1)}</p>
-                <h3>{session.document.title}</h3>
+          {activeSession && (
+            <article className="result-item stage2-result-item" key={activeSession.document.id}>
+              <div className="result-heading">
+                <div>
+                  <p className="card-kicker">Документ {activeResultIndex + 1} из {sessions.length}</p>
+                  <h3>{activeSession.document.title}</h3>
+                </div>
               </div>
-              <strong className="document-score">{score.score} баллов</strong>
-            </div>
-            <div className="result-comparison-mini">
-              <figure>
-                <img src={session.originalSnapshot?.image || session.document.img} alt="Исходный снимок" />
-              </figure>
-              <figure>
-                {session.damages.some((damage) => damage.secondary) ? (
-                  <div className="result-document-preview">
-                    <DocumentCanvas
-                      document={session.document}
-                      damages={session.damages.filter((damage) => damage.secondary)}
-                      image={session.cleanImg}
-                    />
-                  </div>
-                ) : (
-                  <img src={session.cleanImg} alt="Документ хорошего качества после реставрации" />
-                )}
-              </figure>
-            </div>
-          </article>
-            );
-          })()}
+              <BeforeAfterSlider session={activeSession} />
+            </article>
+          )}
         </div>
+      </div>
+      <div className="results-navigation">
         <button
           className="results-carousel-arrow"
           type="button"
           aria-label={activeResultIndex === 0 ? 'Показать следующий документ' : 'Показать предыдущий документ'}
-          disabled={scoredSessions.length < 2}
+          disabled={sessions.length < 2}
           onClick={() => setActiveResultIndex((index) => (index === 0 ? 1 : 0))}
         >
-          {activeResultIndex === 0 ? '→' : '←'}
+          {activeResultIndex === 0 ? 'Следующий документ →' : '← Предыдущий документ'}
         </button>
       </div>
       <div className="results-actions">
@@ -374,13 +342,15 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
           {stepIndex === 0 && <InitialPhotoStep session={session} onCapture={captureOriginal} />}
           {stepIndex === 1 && <CleaningStep session={session} selectedTool={selectedTool} heldToolId={heldTool?.toolId} isToolHeld={Boolean(heldTool)} onHeldDamageHover={(damageId) => { lastHoveredDamageId.current = damageId; }} onSelectTool={selectTool} onToolPointerDown={startHoldingTool} onApplyTool={applyCleaningTool} />}
           {session.strategy !== 'dry' && stepIndex === 2 && <DryingStep onWrongTool={damageFromDrying} onDryComplete={markDried} />}
-          {stepIndex === finalPhotoStepIndex && <FinalPhotoStep session={session} readability={getTextReadability(session)} onCapture={captureFinal} />}
+          {stepIndex === finalPhotoStepIndex && <FinalPhotoStep session={session} onCapture={captureFinal} />}
           
           {!isResults && (
             <footer className={`stage2-action-bar ${stepIndex === 0 ? 'first-step-action-bar' : ''}`}>
               <span>Этап {stepNames[stepIndex].number} из 06 · документ {activeDocument + 1} из {sessions.length}</span>
               <button className="archive-button" type="button" disabled={!canContinue || documentIsFailed} onClick={advanceStep}>
-                Продолжить <span aria-hidden="true">→</span>
+                {stepIndex === finalPhotoStepIndex
+                  ? activeDocument < sessions.length - 1 ? 'К следующему документу' : 'К итоговому сравнению'
+                  : 'Продолжить'} <span aria-hidden="true">→</span>
               </button>
             </footer>
           )}
