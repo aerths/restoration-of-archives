@@ -325,3 +325,10 @@
 .help-guide-backdrop .help-guide-panel::after {
     display: none;
 }
+
+@media (max-width: 600px), (max-height: 680px) {
+    .help-guide-panel ol {
+        font-size: clamp(.95rem, 1.8vh, 1.05rem);
+        line-height: 1.35;
+    }
+}

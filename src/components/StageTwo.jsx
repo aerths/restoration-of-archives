@@ -13,17 +13,15 @@ import {
 } from './StageTwoSteps.jsx';
 import './StageTwo.css';
 
-const standardStepNames = [
-  { name: 'Фотофиксация', number: '01' },
-  { name: 'Очистка и восстановление', number: '02–03' },
-  { name: 'Сушка', number: '04' },
-  { name: 'Итоговый снимок', number: '05' },
+const stageSteps = [
+  { kind: 'initial', name: 'Фотофиксация', number: '01', stageIndex: 0 },
+  { kind: 'cleaning', name: 'Очистка', number: '02', stageIndex: 1 },
+  { kind: 'drying', name: 'Сушка', number: '03', stageIndex: 2 },
+  { kind: 'final', name: 'Итоговый снимок', number: '04', stageIndex: 3 },
+  { kind: 'results', name: 'Сравнение', number: '05', stageIndex: 4 },
 ];
-const dryStepNames = [
-  { name: 'Фотофиксация', number: '01' },
-  { name: 'Очистка и восстановление', number: '02–03' },
-  { name: 'Итоговый снимок', number: '05' },
-];
+const standardStepNames = stageSteps.filter((step) => step.kind !== 'results');
+const dryStepNames = stageSteps.filter((step) => step.kind !== 'drying' && step.kind !== 'results');
 
 function createSession(result) {
   const documentData = stageTwoDocuments.find((item) => item.id === result.document.id);
@@ -143,9 +141,11 @@ export default function StageTwo({ results, onBack, onExit }) {
   const lastHoveredDamageId = useRef(null);
   const session = sessions[activeDocument];
   const stepNames = session?.strategy === 'dry' ? dryStepNames : standardStepNames;
-  const finalPhotoStepIndex = session?.strategy === 'dry' ? 2 : 3;
+  const currentStep = stepNames[stepIndex];
+  const finalPhotoStepIndex = stepNames.findIndex((step) => step.kind === 'final');
   const isResults = stepIndex >= stepNames.length;
-  const guideStepIndex = isResults ? 4 : session?.strategy === 'dry' && stepIndex === 2 ? 3 : stepIndex;
+  const progressStageIndex = isResults ? stageSteps.length - 1 : currentStep?.stageIndex || 0;
+  const guideStepIndex = isResults ? stageSteps.length - 1 : progressStageIndex;
   const documentIsFailed = session?.mistakes >= 2;
 
   useEffect(() => {
@@ -265,13 +265,13 @@ export default function StageTwo({ results, onBack, onExit }) {
   const activePaperDefects = paperDefects.filter((damage) => damage.status !== 'removed');
   const canSkipGlueWithDryPlan = session?.strategy === 'dry' && activePaperDefects.every((damage) => damage.kind === 'glue');
   const dryDefects = session?.damages.filter((damage) => dryKinds.includes(damage.kind) && !damage.secondary) || [];
-  const canContinue = session && [
-    Boolean(session.originalSnapshot),
-    dryDefects.every((damage) => damage.status === 'removed')
+  const canContinue = session && {
+    initial: Boolean(session.originalSnapshot),
+    cleaning: dryDefects.every((damage) => damage.status === 'removed')
       && (activePaperDefects.length === 0 || canSkipGlueWithDryPlan),
-    ...(session.strategy === 'dry' ? [] : [session.dried]),
-    Boolean(session.finalSnapshot),
-  ][stepIndex];
+    drying: session.dried,
+    final: Boolean(session.finalSnapshot),
+  }[currentStep?.kind];
 
   const advanceStep = () => {
     setSelectedTool(null);
@@ -289,7 +289,26 @@ export default function StageTwo({ results, onBack, onExit }) {
 
   const retryDocument = () => {
     setSessions((current) => current.map((item, index) => (
-      index === activeDocument ? createSession(results[index]) : item
+      index === activeDocument ? (() => {
+        const restarted = createSession(results[index]);
+
+        if (currentStep?.kind === 'cleaning') {
+          return {
+            ...restarted,
+            originalSnapshot: item.originalSnapshot,
+          };
+        }
+
+        if (currentStep?.kind === 'drying') {
+          return {
+            ...item,
+            dried: false,
+            mistakes: 0,
+          };
+        }
+
+        return restarted;
+      })() : item
     )));
     setSelectedTool(null);
     setHeldTool(null);
@@ -304,16 +323,10 @@ export default function StageTwo({ results, onBack, onExit }) {
     );
   }
 
-  const progressOffsets = sessions.map((item) => (item.strategy === 'dry' ? dryStepNames : standardStepNames).length - 1);
-  const progressTotal = progressOffsets.reduce((total, offset) => total + offset, 0);
-  const completedPreviousSteps = progressOffsets.slice(0, activeDocument).reduce((total, offset) => total + offset, 0);
-  const progressValue = isResults
-    ? progressTotal
-    : completedPreviousSteps + stepIndex;
-  const progressPercent = Math.round((progressValue / progressTotal) * 100);
+  const progressPercent = Math.round((progressStageIndex / (stageSteps.length - 1)) * 100);
 
   return (
-    <main className="page-shell stage-two-shell" onPointerUp={handleHeldToolPointerUp}>
+    <main className="page-shell stage-two-shell" onContextMenu={(event) => event.preventDefault()} onPointerUp={handleHeldToolPointerUp}>
       <header className={`stage2-header ${stepIndex === 0 ? 'is-first-step' : ''}`}>
         <div className="stage2-progress" aria-label={`Выполнено ${progressPercent}%`}>
           <span style={{ width: `${progressPercent}%` }} />
@@ -321,11 +334,11 @@ export default function StageTwo({ results, onBack, onExit }) {
         <ol
           className="stage2-stepper"
           aria-label="Шаги реставрации"
-          style={{ gridTemplateColumns: `repeat(${stepNames.length}, minmax(0, 1fr))` }}
+          style={{ gridTemplateColumns: `repeat(${stageSteps.length}, minmax(0, 1fr))` }}
         >
-          {stepNames.map(({ name, number }, index) => (
-            <li className={`${index === stepIndex ? 'is-current' : ''} ${index < stepIndex ? 'is-complete' : ''}`} key={name}>
-              <span className={number.includes('–') ? 'stage-number-range' : ''}>{number}</span>
+          {stageSteps.map(({ name, number }, index) => (
+            <li className={`${index === progressStageIndex ? 'is-current' : ''} ${index < progressStageIndex ? 'is-complete' : ''}`} key={name}>
+              <span>{number}</span>
               <small>{name}</small>
             </li>
           ))}
@@ -337,13 +350,13 @@ export default function StageTwo({ results, onBack, onExit }) {
       ) : (
         <>
           {stepIndex === 0 && <InitialPhotoStep session={session} onCapture={captureOriginal} />}
-          {stepIndex === 1 && <CleaningStep session={session} selectedTool={selectedTool} heldToolId={heldTool?.toolId} isToolHeld={Boolean(heldTool)} onHeldDamageHover={(damageId) => { lastHoveredDamageId.current = damageId; }} onSelectTool={selectTool} onToolPointerDown={startHoldingTool} onApplyTool={applyCleaningTool} />}
-          {session.strategy !== 'dry' && stepIndex === 2 && <DryingStep onWrongTool={damageFromDrying} onDryComplete={markDried} />}
+          {currentStep?.kind === 'cleaning' && <CleaningStep session={session} selectedTool={selectedTool} heldToolId={heldTool?.toolId} isToolHeld={Boolean(heldTool)} onHeldDamageHover={(damageId) => { lastHoveredDamageId.current = damageId; }} onSelectTool={selectTool} onToolPointerDown={startHoldingTool} onApplyTool={applyCleaningTool} />}
+          {currentStep?.kind === 'drying' && <DryingStep onWrongTool={damageFromDrying} onDryComplete={markDried} />}
           {stepIndex === finalPhotoStepIndex && <FinalPhotoStep session={session} onCapture={captureFinal} />}
           
           {!isResults && (
-            <footer className={`stage2-action-bar ${stepIndex === 0 ? 'first-step-action-bar' : ''} ${stepIndex === 2 && session.dried ? 'is-drying-complete' : ''}`}>
-              <span>Этап {stepNames[stepIndex].number} из 06 · документ {activeDocument + 1} из {sessions.length}</span>
+            <footer className={`stage2-action-bar ${stepIndex === 0 ? 'first-step-action-bar' : ''} ${currentStep?.kind === 'drying' && session.dried ? 'is-drying-complete' : ''}`}>
+              <span>Этап {stepNames[stepIndex].number} из 05 · документ {activeDocument + 1} из {sessions.length}</span>
               <button className="archive-button" type="button" disabled={!canContinue || documentIsFailed} onClick={advanceStep}>
                 {stepIndex === finalPhotoStepIndex
                   ? activeDocument < sessions.length - 1 ? 'К следующему документу' : 'К итоговому сравнению'

@@ -547,62 +547,62 @@
 
 .defect-dust {
     border-color: #645a4e;
-    background: #766c5d;
+    background: #fff;
 }
 
 .defect-dirt {
     border-color: #523c28;
-    background: #493526;
+    background: #fff;
 }
 
 .defect-crust {
     border-color: #4d3825;
-    background: #986c3b;
+    background: #fff;
 }
 
 .defect-glue {
     border-color: #916a1f;
-    background: #dfb84e;
+    background: #fff;
     color: #493619;
 }
 
 .defect-thread {
     border-color: #626867;
-    background: #969b96;
+    background: #fff;
     color: #30332f;
 }
 
 .defect-tear,
 .defect-loss {
     border-color: #89704e;
-    background: #fff8e6;
+    background: #fff;
     color: #573a21;
 }
 
 .defect-stain {
     border-color: #87543d;
-    background: #b67c50;
+    background: #fff;
 }
 
 .defect-deformation {
     border-color: #6b5141;
-    background: #9c8874;
+    background: #fff;
 }
 
 .defect-fading {
     border-color: #a17c49;
-    background: #e1c686;
+    background: #fff;
     color: #573a21;
 }
 
 .defect-blur {
     border-color: #923e35;
-    background: #bb5946;
+    background: #fff;
 }
 
 .defect-secondary {
     border-color: #793f31;
-    background: #a65e48;
+    background: #fff;
 }
 
 .defect-marker.is-softened {
@@ -2311,7 +2311,9 @@
     position: relative;
     display: block;
     flex: 1 1 auto;
+    min-width: 0;
     min-height: 0;
+    overflow: hidden;
 }
 
 .results-document-carousel .results-document-list {
@@ -2324,6 +2326,8 @@
 
 .results-document-carousel .stage2-result-item {
     width: 100%;
+    min-width: 0;
+    overflow: hidden;
 }
 
 .results-carousel-arrow {
@@ -2396,7 +2400,8 @@
 
 .before-after-slider {
     position: relative;
-    width: min(100%, 980px);
+    width: 100%;
+    max-width: 980px;
     aspect-ratio: 1.65 / 1;
     max-height: min(58vh, 520px);
     margin: 8px auto 0;
@@ -2498,12 +2503,47 @@
 @media (max-width: 600px) {
     .before-after-slider {
         aspect-ratio: 1.25 / 1;
-        max-height: 48vh;
+        max-height: 38vh;
     }
 
     .comparison-slider-divider > span {
         width: 30px;
         height: 30px;
+    }
+}
+
+@media (max-width: 600px), (max-height: 680px) {
+    .stage2-stepper li > span,
+    .stage2-stepper small,
+    .stage2-action-bar > span,
+    .stage2-action-bar .archive-button,
+    .photo-panel-footer .archive-button,
+    .tool-side-panel h3,
+    .drying-options h3,
+    .tool-side-panel .tool-name,
+    .tool-side-panel .tool-description,
+    .tool-side-panel .tool-lock,
+    .canvas-caption,
+    .interaction-hint,
+    .results-intro,
+    .stage2-result-item h3,
+    .stage2-result-item .card-kicker,
+    .document-score,
+    .document-score-note,
+    .result-comparison-mini figcaption,
+    .results-actions .archive-button,
+    .results-actions .back-link,
+    .comparison-slider-label,
+    .drying-desk-caption,
+    .drying-tool-description,
+    .drying-tool-subtitle,
+    .results-carousel-arrow {
+        font-size: clamp(.85rem, 1.8vh, .95rem);
+        line-height: 1.15;
+    }
+
+    .stage2-action-bar {
+        gap: 8px;
     }
 }
 
@@ -2676,7 +2716,8 @@
     color: #eaf8ff;
     text-align: left;
     cursor: grab;
-    touch-action: manipulation;
+    touch-action: none;
+    user-select: none;
     transition: transform .16s, border-color .16s, box-shadow .16s, background .16s;
 }
 
@@ -2707,9 +2748,8 @@
     width: 100%;
     aspect-ratio: 1;
     place-items: center;
-    border: 1px solid #6de7ff77;
-    border-radius: 10px;
-    background: #061b3b99;
+    border: 0;
+    background: transparent;
     font-size: clamp(1.5rem, 4vh, 2.7rem);
     filter: brightness(1.3) saturate(1.5) drop-shadow(0 0 7px #7df4ff) drop-shadow(0 0 15px #18bfffcc);
     text-shadow: 0 0 8px #fff, 0 0 18px #4deaff, 0 0 28px #00aaff;

@@ -355,6 +355,10 @@ h1 {
     max-width: 760px;
 }
 
+.workbench-header h1 {
+    white-space: nowrap;
+}
+
 .back-link,
 .back-button {
     margin-bottom: 26px;
@@ -462,7 +466,7 @@ h1 {
 }
 
 .condition-label {
-    color: #6b4b2e;
+    color: #a24c3e;
 }
 
 .sliders-list {
@@ -498,9 +502,13 @@ h1 {
 
 .slider-heading output {
     min-width: 34px;
-    color: #6d4c2e;
+    color: #a24c3e;
     font-size: 1rem;
     text-align: right;
+}
+
+.slider-heading output.safe {
+    color: #6f8e5c;
 }
 
 .environment-slider input[type='range'] {
@@ -1587,5 +1595,24 @@ h1 {
         margin: 18px 0;
         padding-left: 22px;
         font-size: .92rem;
+    }
+}
+
+@media (max-width: 650px), (max-height: 680px) {
+    .document-card h2,
+    .choice-button,
+    .marked-count,
+    .action-bar .continue-button,
+    .fixed-mark,
+    .document-facts div,
+    .slider-heading,
+    .range-status,
+    .fix-button {
+        font-size: clamp(.85rem, 2.2vw, .95rem);
+        line-height: 1.15;
+    }
+
+    .range-status {
+        line-height: 1.2;
     }
 }

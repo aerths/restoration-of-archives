@@ -135,10 +135,15 @@ export function ToolPalette({ tools, selectedTool, onSelect, onToolPointerDown, 
             className={`tool-card ${selectedTool === tool.id ? 'is-selected' : ''} ${disabled ? 'is-disabled' : ''}`}
             key={tool.id}
             type="button"
+            draggable={!disabled}
             disabled={disabled}
             aria-pressed={selectedTool === tool.id}
             onClick={() => onSelect(tool.id)}
             onPointerDown={(event) => onToolPointerDown?.(tool.id, event)}
+            onDragStart={(event) => {
+              event.dataTransfer.setData('text/plain', tool.id);
+              event.dataTransfer.effectAllowed = 'move';
+            }}
           >
             <span className="tool-symbol" aria-hidden="true">
               {tool.icon ? <img src={tool.icon} alt="" /> : tool.symbol}
@@ -225,7 +230,10 @@ export function CleaningStep({ session, selectedTool, heldToolId, isToolHeld, on
               onHeldDamageHover(damageId);
               onApplyTool(heldToolId, damageId);
             }}
-            onToolDrop={onApplyTool}
+            onToolDrop={(toolId, damageId) => {
+              onHeldDamageHover(damageId);
+              onApplyTool(toolId, damageId);
+            }}
           />
           <p className="canvas-caption">Осталось повреждений: {remaining.length}</p>
         </div>
@@ -245,9 +253,34 @@ export function DryingStep({ onWrongTool, onDryComplete }) {
   const [isComplete, setIsComplete] = useState(false);
   const [weightPhase, setWeightPhase] = useState('hidden');
   const [selectedTool, setSelectedTool] = useState(null);
+  const [heldTool, setHeldTool] = useState(null);
   const [isDragOver, setIsDragOver] = useState(false);
   const [errorAnimation, setErrorAnimation] = useState(0);
   const tools = repairTools.filter((tool) => tool.effects.drying);
+
+  const finishHeldTool = (event) => {
+    if (!heldTool) return;
+    const isOverDryingDesk = window.document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-drying-desk]');
+    if (isOverDryingDesk) useTool(heldTool.toolId);
+    setHeldTool(null);
+    setIsDragOver(false);
+  };
+
+  useEffect(() => {
+    if (!heldTool) return undefined;
+    const moveTool = (event) => setHeldTool((current) => current
+      ? { ...current, x: event.clientX, y: event.clientY }
+      : current);
+
+    window.addEventListener('pointermove', moveTool);
+    window.addEventListener('pointerup', finishHeldTool);
+    window.addEventListener('pointercancel', finishHeldTool);
+    return () => {
+      window.removeEventListener('pointermove', moveTool);
+      window.removeEventListener('pointerup', finishHeldTool);
+      window.removeEventListener('pointercancel', finishHeldTool);
+    };
+  }, [heldTool?.toolId, drying, isComplete]);
 
   useEffect(() => {
     if (!drying) return undefined;
@@ -281,6 +314,7 @@ export function DryingStep({ onWrongTool, onDryComplete }) {
 
   const dropTool = (event) => {
     event.preventDefault();
+    if (heldTool) return;
     setIsDragOver(false);
     useTool(event.dataTransfer.getData('text/plain'));
   };
@@ -303,6 +337,7 @@ export function DryingStep({ onWrongTool, onDryComplete }) {
       <div className="drying-layout">
         <div
           className={`drying-desk ${isDragOver ? 'is-drop-target' : ''}`}
+          data-drying-desk="true"
           onDragOver={(event) => { event.preventDefault(); setIsDragOver(true); }}
           onDragEnter={(event) => { event.preventDefault(); setIsDragOver(true); }}
           onDragLeave={(event) => {
@@ -332,15 +367,15 @@ export function DryingStep({ onWrongTool, onDryComplete }) {
                 className={`drying-tool-card ${selectedTool === tool.id ? 'is-selected' : ''}`}
                 key={tool.id}
                 type="button"
-                draggable={!drying && !isComplete}
+                draggable={false}
                 disabled={drying || isComplete}
                 aria-pressed={selectedTool === tool.id}
                 onClick={() => setSelectedTool(tool.id)}
-                onDragStart={(event) => {
-                  event.dataTransfer.setData('text/plain', tool.id);
-                  event.dataTransfer.effectAllowed = 'move';
+                onPointerDown={(event) => {
+                  if (drying || isComplete) return;
+                  event.preventDefault();
+                  setHeldTool({ toolId: tool.id, x: event.clientX, y: event.clientY });
                 }}
-                onDragEnd={() => setIsDragOver(false)}
               >
                 <span className="drying-tool-icon" aria-hidden="true">{dryingToolIcons[tool.id]}</span>
                 <span className="drying-tool-copy">
@@ -353,6 +388,15 @@ export function DryingStep({ onWrongTool, onDryComplete }) {
           </div>
         </div>
       </div>
+      {heldTool && (() => {
+        const tool = tools.find((item) => item.id === heldTool.toolId);
+        if (!tool) return null;
+        return (
+          <span className="held-tool-cursor" aria-hidden="true" style={{ left: heldTool.x, top: heldTool.y }}>
+            {dryingToolIcons[tool.id]}
+          </span>
+        );
+      })()}
     </section>
   );
 }
@@ -369,8 +413,8 @@ export function FinalPhotoStep({ session, onCapture }) {
   if (session.finalSnapshot) {
     return (
       <section className="restoration-step">
-        <StepHeading
-          eyebrow="Шаг 5 · итоговая фотофиксация"
+          <StepHeading
+          eyebrow="Шаг 4 · итоговая фотофиксация"
           title="Итоговый снимок сохранён"
           description="Работа с этим документом завершена. Продолжите, чтобы перейти к следующему документу."
         />
@@ -393,7 +437,7 @@ export function FinalPhotoStep({ session, onCapture }) {
   return (
     <section className="restoration-step">
       <StepHeading
-        eyebrow="Шаг 5 · итоговая фотофиксация"
+        eyebrow="Шаг 4 · итоговая фотофиксация"
         title="Сохраните результат реставрации"
         description="Сделайте итоговый снимок. Сравнение с исходным состоянием будет доступно в конце игры."
       />

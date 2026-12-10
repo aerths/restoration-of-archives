@@ -66,7 +66,7 @@ function EnvironmentSlider({ type, value, range, disabled, onChange }) {
     <div className="environment-slider">
       <div className="slider-heading">
         <span className="slider-name"><span className="slider-icon" aria-hidden="true">{info.icon}</span>{info.label}</span>
-        <output>{value}</output>
+        <output className={isSafe ? 'safe' : 'unsafe'}>{value}</output>
       </div>
       <input
         type="range"
@@ -331,7 +331,7 @@ function Workbench({ selectedDocuments, onBack }) {
   };
 
   return (
-    <main className="workbench page-shell">
+    <main className="workbench page-shell" onContextMenu={(event) => event.preventDefault()}>
       <header className="page-header workbench-header">
         <h1>Настройка условий хранения</h1>
       </header>
@@ -378,7 +378,7 @@ export default function App() {
   if (!hasStarted) return <StartInstructionsModal onClose={() => setHasStarted(true)} />;
 
   return (
-    <main className="page-shell document-selection-page">
+    <main className="page-shell document-selection-page" onContextMenu={(event) => event.preventDefault()}>
       <header className="page-header">
         <p className="eyebrow">Архив · первичный осмотр</p>
         <h1>Реставрация архивных документов</h1>
