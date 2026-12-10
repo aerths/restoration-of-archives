@@ -92,7 +92,7 @@ function BeforeAfterSlider({ session }) {
   );
 }
 
-function ResultsStep({ sessions, onNewTask, onExit }) {
+function ResultsStep({ sessions, onExit }) {
   const [activeResultIndex, setActiveResultIndex] = useState(0);
   const activeSession = sessions[activeResultIndex];
 
@@ -128,14 +128,13 @@ function ResultsStep({ sessions, onNewTask, onExit }) {
         </button>
       </div>
       <div className="results-actions">
-        <button className="archive-button" type="button" onClick={onNewTask}>Начать новое задание</button>
         <button className="archive-button" type="button" onClick={onExit}>Выйти</button>
       </div>
     </section>
   );
 }
 
-export default function StageTwo({ results, onBack, onNewTask, onExit }) {
+export default function StageTwo({ results, onBack, onExit }) {
   const [sessions, setSessions] = useState(() => results.map(createSession));
   const [activeDocument, setActiveDocument] = useState(0);
   const [stepIndex, setStepIndex] = useState(0);
@@ -300,7 +299,6 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
   if (!session && !isResults) {
     return (
       <main className="page-shell stage-two-shell">
-        <button className="back-link" type="button" onClick={onExit}>← Вернуться к выбору</button>
         <HelpGuide stage="restoration" stepIndex={0} />
       </main>
     );
@@ -317,7 +315,6 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
   return (
     <main className="page-shell stage-two-shell" onPointerUp={handleHeldToolPointerUp}>
       <header className={`stage2-header ${stepIndex === 0 ? 'is-first-step' : ''}`}>
-        <button className="back-link" type="button" onClick={onExit}>← Вернуться к выбору</button>
         <div className="stage2-progress" aria-label={`Выполнено ${progressPercent}%`}>
           <span style={{ width: `${progressPercent}%` }} />
         </div>
@@ -336,7 +333,7 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
       </header>
 
       {isResults ? (
-        <ResultsStep sessions={sessions} onNewTask={onNewTask} onExit={onExit} />
+      <ResultsStep sessions={sessions} onExit={onExit} />
       ) : (
         <>
           {stepIndex === 0 && <InitialPhotoStep session={session} onCapture={captureOriginal} />}
@@ -345,7 +342,7 @@ export default function StageTwo({ results, onBack, onNewTask, onExit }) {
           {stepIndex === finalPhotoStepIndex && <FinalPhotoStep session={session} onCapture={captureFinal} />}
           
           {!isResults && (
-            <footer className={`stage2-action-bar ${stepIndex === 0 ? 'first-step-action-bar' : ''}`}>
+            <footer className={`stage2-action-bar ${stepIndex === 0 ? 'first-step-action-bar' : ''} ${stepIndex === 2 && session.dried ? 'is-drying-complete' : ''}`}>
               <span>Этап {stepNames[stepIndex].number} из 06 · документ {activeDocument + 1} из {sessions.length}</span>
               <button className="archive-button" type="button" disabled={!canContinue || documentIsFailed} onClick={advanceStep}>
                 {stepIndex === finalPhotoStepIndex

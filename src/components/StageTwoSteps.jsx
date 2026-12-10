@@ -1,13 +1,10 @@
 import { useEffect, useState } from 'react';
 import repairTools from '../data/repair-tools.js';
-import dryerImage from '../icons/fen.jpg';
-import ironImage from '../icons/utyg.jpg';
-import blotterImage from '../icons/filt_with_gruz.jpg';
-
-const dryingImages = {
-  dryer: dryerImage,
-  iron: ironImage,
-  blotter: blotterImage,
+import restartImage from '../images/restartimg.jpg';
+const dryingToolIcons = {
+  blotter: '📦',
+  dryer: '💨',
+  iron: '♨️',
 };
 
 const dryKinds = ['dust', 'dirt', 'crust'];
@@ -19,7 +16,7 @@ const damageExplanations = {
   glue: 'Засохший клей скрепил волокна бумаги и требует специальной обработки.',
   thread: 'Торчащую нитку нужно аккуратно удалить, не повредив лист.',
   tear: 'Разрыв нарушил целостность листа; края бумаги нужно укрепить.',
-  loss: 'Утрачен фрагмент бумаги, поэтому участок нуждается в восполнении.',
+  loss: 'Утрачен фрагмент документа, поэтому участок нуждается в восполнении.',
   stain: 'Пятно изменило цвет бумаги и может затрагивать текст.',
   deformation: 'Деформация изменила форму листа из-за неправильных условий хранения.',
   fading: 'Выцветание снизило контраст текста и изображения.',
@@ -128,14 +125,14 @@ export function DocumentCanvas({
   );
 }
 
-export function ToolPalette({ tools, selectedTool, onSelect, onToolPointerDown, disabledTools = [], drying = false }) {
+export function ToolPalette({ tools, selectedTool, onSelect, onToolPointerDown, disabledTools = [] }) {
   return (
-    <div className="tool-palette" aria-label="Инструменты">
+    <div className="tool-palette cleaning-tool-palette" aria-label="Инструменты">
       {tools.map((tool) => {
         const disabled = disabledTools.includes(tool.id);
         return (
           <button
-            className={`tool-card ${drying ? 'drying-tool-card' : ''} ${selectedTool === tool.id ? 'is-selected' : ''} ${disabled ? 'is-disabled' : ''}`}
+            className={`tool-card ${selectedTool === tool.id ? 'is-selected' : ''} ${disabled ? 'is-disabled' : ''}`}
             key={tool.id}
             type="button"
             disabled={disabled}
@@ -143,18 +140,10 @@ export function ToolPalette({ tools, selectedTool, onSelect, onToolPointerDown, 
             onClick={() => onSelect(tool.id)}
             onPointerDown={(event) => onToolPointerDown?.(tool.id, event)}
           >
+            <span className="tool-symbol" aria-hidden="true">
+              {tool.icon ? <img src={tool.icon} alt="" /> : tool.symbol}
+            </span>
             <span className="tool-name">{tool.name}</span>
-            {drying ? (
-              <span className="drying-tool-image" aria-hidden="true"><img src={dryingImages[tool.id]} alt="" /></span>
-            ) : (
-              <>
-                <span className="tool-symbol" aria-hidden="true">
-                  {tool.icon ? <img src={tool.icon} alt="" /> : tool.symbol}
-                </span>
-                <span className="tool-description">{tool.description}</span>
-              </>
-            )}
-            {disabled && <span className="tool-lock">Заблокировано тестом</span>}
           </button>
         );
       })}
@@ -253,47 +242,115 @@ export function CleaningStep({ session, selectedTool, heldToolId, isToolHeld, on
 
 export function DryingStep({ onWrongTool, onDryComplete }) {
   const [drying, setDrying] = useState(false);
-  const [message, setMessage] = useState('');
+  const [isComplete, setIsComplete] = useState(false);
+  const [weightPhase, setWeightPhase] = useState('hidden');
+  const [selectedTool, setSelectedTool] = useState(null);
+  const [isDragOver, setIsDragOver] = useState(false);
+  const [errorAnimation, setErrorAnimation] = useState(0);
   const tools = repairTools.filter((tool) => tool.effects.drying);
 
   useEffect(() => {
     if (!drying) return undefined;
     const timer = window.setTimeout(() => {
       setDrying(false);
+      setIsComplete(true);
       onDryComplete();
     }, 1800);
     return () => window.clearTimeout(timer);
   }, [drying, onDryComplete]);
 
-  const selectTool = (toolId) => {
-    if (drying) return;
+  useEffect(() => {
+    if (weightPhase === 'hidden') return undefined;
+    const timer = window.setTimeout(() => {
+      setWeightPhase((current) => current === 'placed' ? 'leaving' : 'hidden');
+    }, weightPhase === 'placed' ? 3000 : 700);
+    return () => window.clearTimeout(timer);
+  }, [weightPhase]);
+
+  const useTool = (toolId) => {
+    if (drying || isComplete) return;
+    setSelectedTool(null);
     if (toolId === 'blotter') {
-      setMessage('Документ сохнет под фильтровальной бумагой с грузом…');
+      setWeightPhase('placed');
       setDrying(true);
       return;
     }
-    const tool = tools.find((item) => item.id === toolId);
-    onWrongTool(tool.effects.drying.errorDamage);
-    setMessage(`${tool.name} повредил лист. Выберите фильтровальную бумагу с грузом.`);
+    onWrongTool(tools.find((item) => item.id === toolId)?.effects.drying.errorDamage);
+    setErrorAnimation((current) => current + 1);
+  };
+
+  const dropTool = (event) => {
+    event.preventDefault();
+    setIsDragOver(false);
+    useTool(event.dataTransfer.getData('text/plain'));
+  };
+
+  const activateDocument = (event) => {
+    if (event.type === 'keydown') {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+    }
+    if (selectedTool) useTool(selectedTool);
   };
 
   return (
-    <section className="restoration-step">
+    <section className="restoration-step drying-restoration-step">
       <StepHeading
         eyebrow="Шаг 3 · сушка"
         title="Высушите документ без нагрева"
       />
+      {errorAnimation > 0 && <span className="drying-error-flash" key={errorAnimation} aria-hidden="true" />}
       <div className="drying-layout">
-        <div className={`drying-illustration ${drying ? 'is-drying' : ''}`} aria-hidden="true">
-          <span className="paper-stack paper-top" />
-          <span className="paper-stack paper-document" />
-          <span className="paper-weight" />
-          <span className="drying-stamp">АРХИВ</span>
+        <div
+          className={`drying-desk ${isDragOver ? 'is-drop-target' : ''}`}
+          onDragOver={(event) => { event.preventDefault(); setIsDragOver(true); }}
+          onDragEnter={(event) => { event.preventDefault(); setIsDragOver(true); }}
+          onDragLeave={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setIsDragOver(false);
+          }}
+          onDrop={dropTool}
+          onClick={activateDocument}
+          onKeyDown={activateDocument}
+          role="button"
+          tabIndex={0}
+          aria-label="Рабочий стол с мокрым документом. Перетащите сюда инструмент или выберите его и нажмите на документ."
+        >
+          <article className={`drying-document ${drying ? 'is-drying' : ''} ${isComplete ? 'is-dry' : ''} ${errorAnimation ? 'has-error' : ''}`} key={errorAnimation}>
+            <img className="drying-document-image" src={restartImage} alt="Мокрый архивный документ" />
+            <span className="drying-wet-overlay" aria-hidden="true" />
+            {weightPhase !== 'hidden' && (
+              <span className={`drying-placed-weight ${weightPhase === 'leaving' ? 'is-leaving' : ''}`} aria-label="Фильтровальная бумага с грузом">📦</span>
+            )}
+          </article>
+          <span className="drying-desk-caption">ЗОНА СУШКИ · ПЕРЕТАЩИТЕ ИНСТРУМЕНТ</span>
         </div>
         <div className="drying-options tool-side-panel">
-          <h3>Способ сушки</h3>
-          <ToolPalette tools={tools} onSelect={selectTool} selectedTool={drying ? 'blotter' : null} drying />
-          
+          <h3>Инструменты</h3>
+          <div className="drying-tool-palette">
+            {tools.map((tool) => (
+              <button
+                className={`drying-tool-card ${selectedTool === tool.id ? 'is-selected' : ''}`}
+                key={tool.id}
+                type="button"
+                draggable={!drying && !isComplete}
+                disabled={drying || isComplete}
+                aria-pressed={selectedTool === tool.id}
+                onClick={() => setSelectedTool(tool.id)}
+                onDragStart={(event) => {
+                  event.dataTransfer.setData('text/plain', tool.id);
+                  event.dataTransfer.effectAllowed = 'move';
+                }}
+                onDragEnd={() => setIsDragOver(false)}
+              >
+                <span className="drying-tool-icon" aria-hidden="true">{dryingToolIcons[tool.id]}</span>
+                <span className="drying-tool-copy">
+                  <strong>{tool.name === 'Фильтровальная бумага с грузом' ? 'Фильтровальная бумага' : tool.name}</strong>
+                  {tool.id === 'blotter' && <small className="drying-tool-subtitle">с грузом</small>}
+                  <small className="drying-tool-description">{tool.description}</small>
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     </section>

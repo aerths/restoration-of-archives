@@ -282,11 +282,9 @@
     right: auto;
     bottom: auto;
     left: 50%;
-    width: 80vw;
-    height: 80vh;
-    height: 80dvh;
-    max-width: none;
-    max-height: 80vh;
+    width: fit-content;
+    height: auto;
+    max-width: 80vw;
     max-height: 80dvh;
     padding: clamp(24px, 5vh, 64px);
     overflow-y: auto;
