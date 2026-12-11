@@ -767,7 +767,7 @@ h1 {
 }
 
 .document-selection-page .choice-button {
-    min-height: clamp(20px, 2.67vh, 24px);
+    /* min-height: clamp(20px, 2.67vh, 24px); */
     padding: 2px 3px;
 }
 

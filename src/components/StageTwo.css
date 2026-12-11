@@ -2013,7 +2013,7 @@
 .stage2-result-item .card-kicker,
 .document-score,
 .document-score-note {
-    font-size: clamp(.48rem, .9vh, .62rem);
+    /* font-size: clamp(.48rem, .9vh, .62rem); */
 }
 
 .result-comparison-mini {

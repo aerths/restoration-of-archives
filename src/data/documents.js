@@ -20,7 +20,7 @@ const documents = [
   {
     id: 3,
     title: 'Выписка из архивного документа',
-    category: 'ОЦД',
+    category: 'сверхценный',
     paperType: 'тряпичная',
     condition: 'хорошее',
     img: './src/images/cool-docx.jpg',

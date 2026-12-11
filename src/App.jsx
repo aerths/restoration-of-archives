@@ -78,9 +78,9 @@ function EnvironmentSlider({ type, value, range, disabled, onChange }) {
         aria-label={info.label}
         onChange={(event) => onChange(Number(event.target.value))}
       />
-      <div className={`range-indicator ${isSafe ? 'safe' : 'unsafe'}`} aria-hidden="true" />
+      {/* <div className={`range-indicator ${isSafe ? 'safe' : 'unsafe'}`} aria-hidden="true" /> */}
       <div className={`range-status ${isSafe ? 'safe' : 'unsafe'}`}>
-        <span>{isSafe ? 'В зелёной зоне' : 'Вне зелёной зоны'}</span>
+        <span>{isSafe ? 'В диапозоне' : 'Вне диапозона'}</span>
         <span>{range[0]}–{range[1]}</span>
       </div>
     </div>
@@ -165,9 +165,9 @@ function DocumentModal({ document, onClose }) {
           <p className="eyebrow">Архивная карточка</p>
           <h2 id="modal-title">{document.title}</h2>
           <dl>
-            <div><dt>Категория</dt><dd>{document.category}</dd></div>
-            <div><dt>Тип бумаги</dt><dd>{document.paperType}</dd></div>
-            <div><dt>Состояние</dt><dd>{document.condition}</dd></div>
+            <div><dt>Категория:</dt><dd>{document.category}</dd></div>
+            <div><dt>Тип бумаги:</dt><dd>{document.paperType}</dd></div>
+            <div><dt>Состояние:</dt><dd>{document.condition}</dd></div>
           </dl>
           <p>{document.description}</p>
         </div>
