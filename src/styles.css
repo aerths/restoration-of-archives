@@ -893,7 +893,6 @@ h1 {
 
 .choice-button:hover,
 .restore-button:hover,
-.restore-button.selected,
 .continue-button:hover:not(:disabled),
 .fix-button:hover:not(:disabled),
 .archive-button:hover:not(:disabled) {
@@ -902,7 +901,6 @@ h1 {
     box-shadow: 0 0 22px #1ce7ff99;
 }
 
-.keep-button.selected,
 .fix-button:disabled,
 .continue-button:disabled {
     border-color: #6f9fb7;
@@ -910,7 +908,21 @@ h1 {
     color: #b8d4e5;
 }
 
+.choice-button:hover {
+    border-color: #efffff;
+    background: linear-gradient(135deg, #16b5f5, #3975ef);
+    box-shadow: 0 0 0 1px #9af5ff inset, 0 0 26px #1ce7ffcc;
+}
+
+.keep-button.selected,
+.restore-button.selected {
+    border-color: #fff;
+    background: linear-gradient(135deg, #1577c7, #0c368b);
+    box-shadow: 0 0 0 2px #fff inset, 0 0 14px #fff9, 0 0 24px #8feaffaa;
+}
+
 .action-bar,
+
 .stage2-action-bar {
     border-top: 1px solid #62eaffaa;
     background: #03142beF;
@@ -1446,7 +1458,9 @@ h1 {
 }
 
 .restoration-grid {
-    width: 100%;
+    width: calc(95%);
+    margin-inline: auto;
+    align-content: center;
     gap: clamp(14px, 2vw, 28px);
 }
 
@@ -1501,6 +1515,7 @@ h1 {
     }
 
     .restoration-grid {
+        width: 100%;
         gap: 8px;
     }
 }

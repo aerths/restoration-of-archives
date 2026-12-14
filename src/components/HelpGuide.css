@@ -39,10 +39,13 @@
     bottom: auto;
 }
 
-.help-guide-trigger:focus-visible,
-.help-guide-close:focus-visible {
+.help-guide-trigger:focus-visible {
     outline: 3px solid #b8894f;
     outline-offset: 3px;
+}
+
+.help-guide-close:focus {
+    outline: none;
 }
 
 .help-guide-backdrop {
@@ -129,7 +132,7 @@
     width: 32px;
     height: 32px;
     place-items: center;
-    border: 1px solid #cbb995;
+    border: 1px solid #7eeeff;
     border-radius: 50%;
     background: #eee3d0;
     color: #563a24;
@@ -299,7 +302,7 @@
 }
 
 .help-guide-backdrop .help-guide-panel .eyebrow {
-    margin: 0 0 20px;
+    margin: 0 0 42px;
     font-size: clamp(1rem, 2vh, 1.35rem);
     text-align: left;
 }

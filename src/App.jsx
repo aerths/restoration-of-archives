@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import documents from './data/documents.js';
-import HelpGuide from './components/HelpGuide.jsx';
+import HelpGuide, { StageGuideProvider } from './components/HelpGuide.jsx';
 import StageTwo from './components/StageTwo.jsx';
 
 const safeRanges = {
@@ -95,7 +95,7 @@ function RestorationCard({ document, result, onChange, onFix }) {
     <article className={`restoration-card ${hasBeenFixed ? 'is-fixed' : ''}`}>
       <header className="restoration-card-header">
         <div>
-          <p className="card-kicker">Документ {document.id}</p>
+          <p className="card-kicker">Документ</p>
           <h2>{document.title}</h2>
         </div>
         {hasBeenFixed && <span className="fixed-mark">Зафиксировано</span>}
@@ -129,9 +129,9 @@ function DocumentCard({ document, choice, onChoose, onOpen }) {
     <article className="document-card">
       <button className="document-preview" onClick={onOpen} aria-label={`Подробнее: ${document.title}`}>
         <img className={document.condition === 'ветхое' ? 'aged-image' : ''} src={document.img} alt={`Изображение документа «${document.title}»`} />
-        {choice && <span className={`choice-badge ${choice === 'restore' ? 'badge-restore' : 'badge-keep'}`}>
+        {/* {choice && <span className={`choice-badge ${choice === 'restore' ? 'badge-restore' : 'badge-keep'}`}>
           {choice === 'restore' ? 'На реставрацию' : 'Оставить'}
-        </span>}
+        </span>} */}
         <span className="zoom-hint">Нажмите, чтобы рассмотреть</span>
       </button>
       <h2><CardTitle title={document.title} /></h2>
@@ -177,75 +177,6 @@ function DocumentModal({ document, onClose }) {
   );
 }
 
-function StartInstructionsModal({ onClose }) {
-  useEffect(() => {
-    const previousOverflow = window.document.body.style.overflow;
-    window.document.body.style.overflow = 'hidden';
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [onClose]);
-
-  return (
-    <div className="modal-backdrop start-instructions-backdrop">
-      <section className="modal-window start-instructions-window" role="dialog" aria-modal="true" aria-labelledby="start-instructions-title">
-        <button className="modal-close" type="button" onClick={onClose} aria-label="Закрыть инструкцию и начать игру">×</button>
-        <p className="eyebrow">Архивная миссия</p>
-        <h2 id="start-instructions-title">Правила игры</h2>
-        <p className="start-instructions-intro">Вам предстоит оценить состояние архивных документов и подготовить часть из них к реставрации.</p>
-        <ol className="start-instructions-list">
-          <li><strong>Первичный осмотр.</strong> Просмотрите карточки документов: нажмите на изображение, чтобы прочитать описание и рассмотреть состояние. Необходимо правильно определить документы, которые нуждаются в реставрации.</li>
-          <li><strong>Подготовка среды.</strong> Для каждого выбранного документа настройте температуру, влажность и освещение в безопасном диапазоне и зафиксируйте параметры.</li>
-          <li><strong>Реставрация.</strong> Сделайте исходный снимок, удалите загрязнения и повреждения подходящими инструментами.</li>
-          <li><strong>Сушка.</strong> Высушите документ правильным способом.</li>
-          <li><strong>Сравнение и оценка.</strong> Сделайте итоговый снимок, сравните его с исходным и посмотрите, как качество реставрации повлияло на результат.</li>
-        </ol>
-      </section>
-    </div>
-  );
-}
-
-function StorageSettingsIntroModal({ selectedDocuments, onClose }) {
-  useEffect(() => {
-    const previousOverflow = window.document.body.style.overflow;
-    window.document.body.style.overflow = 'hidden';
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [onClose]);
-
-  return (
-    <div className="modal-backdrop start-instructions-backdrop">
-      <section className="modal-window start-instructions-window" role="dialog" aria-modal="true" aria-labelledby="storage-intro-title">
-        <button className="modal-close" type="button" onClick={onClose} aria-label="Закрыть пояснение">×</button>
-        <p className="eyebrow">Этап 1 · подготовка среды</p>
-        <h2 id="storage-intro-title">Почему важны условия хранения</h2>
-        <p className="start-instructions-intro">Температура влияет на скорость старения бумаги, влажность помогает избежать пересыхания и плесени, а избыток света приводит к выцветанию. Чем ценнее документ, тем уже безопасный диапазон.</p>
-        <ol className="start-instructions-list">
-          {selectedDocuments.map((document) => {
-            const ranges = safeRanges[document.category];
-            return (
-              <li key={document.id}>
-                <strong>{document.title}</strong> · категория «{document.category}». Выставьте температуру {ranges.temperature[0]}–{ranges.temperature[1]}, влажность {ranges.humidity[0]}–{ranges.humidity[1]} и освещение {ranges.light[0]}–{ranges.light[1]}. Эти границы учитывают ценность документа и помогают предотвратить новые повреждения.
-              </li>
-            );
-          })}
-        </ol>
-      </section>
-    </div>
-  );
-}
-
 function SelectionErrorModal({ onClose }) {
   useEffect(() => {
     const handleKeyDown = (event) => {
@@ -284,7 +215,6 @@ function Workbench({ selectedDocuments, onBack }) {
   const [results, setResults] = useState(() => selectedDocuments.map(createWorkbenchResult));
   const [showStageTwo, setShowStageTwo] = useState(false);
   const [showStorageError, setShowStorageError] = useState(false);
-  const [showStorageIntro, setShowStorageIntro] = useState(true);
   const allFixed = results.length > 0 && results.every((result) => result.fixed);
 
   useEffect(() => {
@@ -333,6 +263,7 @@ function Workbench({ selectedDocuments, onBack }) {
   return (
     <main className="workbench page-shell" onContextMenu={(event) => event.preventDefault()}>
       <header className="page-header workbench-header">
+        <p className="eyebrow">Архив · этап 1 · подготовка среды</p>
         <h1>Настройка условий хранения</h1>
       </header>
       {selectedDocuments.length ? <section className="restoration-grid" aria-label="Документы на реставрацию">
@@ -350,16 +281,18 @@ function Workbench({ selectedDocuments, onBack }) {
       </footer>
       <HelpGuide stage="environment" />
       {showStorageError && <StorageSettingsErrorModal onRetry={retryStorageSettings} />}
-      {showStorageIntro && <StorageSettingsIntroModal selectedDocuments={selectedDocuments} onClose={() => setShowStorageIntro(false)} />}
     </main>
   );
 }
 
 export default function App() {
+  return <StageGuideProvider><Game /></StageGuideProvider>;
+}
+
+function Game() {
   const [choices, setChoices] = useState({});
   const [activeDocument, setActiveDocument] = useState(null);
   const [showWorkbench, setShowWorkbench] = useState(false);
-  const [hasStarted, setHasStarted] = useState(false);
   const [showSelectionError, setShowSelectionError] = useState(false);
   const markedCount = Object.keys(choices).length;
   const selectedDocuments = documents.filter((item) => choices[item.id] === 'restore');
@@ -374,8 +307,6 @@ export default function App() {
   };
 
   if (showWorkbench) return <Workbench selectedDocuments={selectedDocuments} onBack={() => setShowWorkbench(false)} />;
-
-  if (!hasStarted) return <StartInstructionsModal onClose={() => setHasStarted(true)} />;
 
   return (
     <main className="page-shell document-selection-page" onContextMenu={(event) => event.preventDefault()}>

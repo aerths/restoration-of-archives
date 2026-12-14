@@ -28,7 +28,7 @@ export function DefectMarker({ damage, onClick, onHover, onDrop, isExplanationOp
 
   return (
     <button
-      className={`defect-marker defect-${damage.kind} ${damage.source === 'stage1' ? 'marker-stage1' : ''} ${damage.status === 'softened' ? 'is-softened' : ''} ${damage.error ? 'has-error' : ''} ${damage.repaired ? 'is-repaired' : ''}`}
+      className={`defect-marker defect-${damage.kind} ${damage.status !== 'removed' ? 'is-pulsing' : ''} ${damage.source === 'stage1' ? 'marker-stage1' : ''} ${damage.status === 'softened' ? 'is-softened' : ''} ${damage.error ? 'has-error' : ''} ${damage.repaired ? 'is-repaired' : ''}`}
       style={{ left: `${left}%`, top: `${top}%` }}
       type="button"
       data-damage-id={damage.id}
@@ -132,7 +132,7 @@ export function ToolPalette({ tools, selectedTool, onSelect, onToolPointerDown, 
         const disabled = disabledTools.includes(tool.id);
         return (
           <button
-            className={`tool-card ${selectedTool === tool.id ? 'is-selected' : ''} ${disabled ? 'is-disabled' : ''}`}
+            className={`tool-card tool-${tool.id} ${selectedTool === tool.id ? 'is-selected' : ''} ${disabled ? 'is-disabled' : ''}`}
             key={tool.id}
             type="button"
             draggable={!disabled}
@@ -159,7 +159,7 @@ export function ToolPalette({ tools, selectedTool, onSelect, onToolPointerDown, 
 function StepHeading({ eyebrow, title, description }) {
   return (
     <div className="step-heading">
-      <p className="eyebrow">{eyebrow}</p>
+      <p className="eyebrow">Архив · {eyebrow}</p>
       <h2>{title}</h2>
       <p>{description}</p>
     </div>
@@ -357,7 +357,6 @@ export function DryingStep({ onWrongTool, onDryComplete }) {
               <span className={`drying-placed-weight ${weightPhase === 'leaving' ? 'is-leaving' : ''}`} aria-label="Фильтровальная бумага с грузом">📦</span>
             )}
           </article>
-          <span className="drying-desk-caption">ЗОНА СУШКИ · ПЕРЕТАЩИТЕ ИНСТРУМЕНТ</span>
         </div>
         <div className="drying-options tool-side-panel">
           <h3>Инструменты</h3>
@@ -386,6 +385,7 @@ export function DryingStep({ onWrongTool, onDryComplete }) {
               </button>
             ))}
           </div>
+          <p className="interaction-hint drying-zone-hint">Перетащите инструмент на документ.</p>
         </div>
       </div>
       {heldTool && (() => {

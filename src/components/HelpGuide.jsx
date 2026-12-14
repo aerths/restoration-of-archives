@@ -1,12 +1,19 @@
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import './HelpGuide.css';
+
+const SeenGuidesContext = createContext(null);
+
+export function StageGuideProvider({ children }) {
+  const seenGuides = useRef(new Set());
+  return <SeenGuidesContext.Provider value={seenGuides}>{children}</SeenGuidesContext.Provider>;
+}
 
 const restorationGuides = [
   {
     title: 'Фотофиксация',
     instructions: [
       'Осмотрите документ и нажмите «Сделать снимок», чтобы сохранить исходное состояние.',
-      'В карточке справа перечислены все найденные дефекты. Красные точки — это повреждения, полученные из-за настроек на Этапе 1.',
+      'В карточке показаны все найденные дефекты.',
       'Снимок останется неизменным для итогового сравнения.',
     ],
   },
@@ -22,8 +29,8 @@ const restorationGuides = [
   {
     title: 'Сушка',
     instructions: [
-      'Выберите фильтровальную бумагу с грузом и дождитесь окончания сушки.',
-      'Фен и утюг запрещены. После двух ошибок документ придётся начать заново.',
+      'Выберите способ и дождитесь окончания сушки.',
+      'После двух ошибок документ придётся начать заново.',
     ],
   },
   {
@@ -59,27 +66,47 @@ const generalGuides = {
     title: 'Настройте условия хранения',
     instructions: [
       'Для каждого документа выставьте температуру, влажность и освещение в указанном безопасном диапазоне.',
-      'Выход за диапазон добавляет документу повреждение: деформацию, пятно или выцветание.',
-      'Нажмите «Зафиксировать» для каждого документа. Повреждения от настроек перейдут в Этап 2.',
+      'Это необходимо выполнить правильно, потому что у каждого типа бумаги свои внешние условия для предотвращения повреждений.',
+      'Нажмите «Зафиксировать» для каждого документа.',
     ],
   },
 };
 
 export default function HelpGuide({ stage, stepIndex = 0, stepNumber = String(stepIndex + 1), isComplete = false }) {
-  const [isOpen, setIsOpen] = useState(false);
+  const guideId = stage === 'restoration' ? `${stage}-${stepIndex}` : stage;
+  return <StageGuide key={guideId} guideId={guideId} stage={stage} stepIndex={stepIndex} stepNumber={stepNumber} isComplete={isComplete} />;
+}
+
+function StageGuide({ guideId, stage, stepIndex, stepNumber, isComplete }) {
+  const seenGuides = useContext(SeenGuidesContext);
+  const [isOpen, setIsOpen] = useState(() => !seenGuides.current.has(guideId));
+  const panelRef = useRef(null);
   const positionClass = stage === 'environment' ? 'is-stage-one' : stage === 'selection' ? 'is-selection' : '';
   const content = stage === 'restoration'
-    ? { eyebrow: isComplete ? 'Этап 2 · завершение' : `Этап 2 · этап ${stepNumber} из 5`, ...restorationGuides[stepIndex] }
+    ? { eyebrow: isComplete ? 'Этап 2 · завершение' : `Шаг ${stepNumber} из 5`, ...restorationGuides[stepIndex] }
     : generalGuides[stage];
 
   useEffect(() => {
     if (!isOpen) return undefined;
+    seenGuides.current.add(guideId);
+    const previousFocus = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    panelRef.current?.querySelector('button')?.focus();
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') setIsOpen(false);
+      if (event.key === 'Tab') {
+        event.preventDefault();
+        panelRef.current?.querySelector('button')?.focus();
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen]);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+      if (previousFocus?.isConnected) previousFocus.focus();
+    };
+  }, [isOpen, guideId, seenGuides]);
 
   return (
     <>
@@ -95,7 +122,7 @@ export default function HelpGuide({ stage, stepIndex = 0, stepNumber = String(st
       </button>
       {isOpen && (
         <div className={`help-guide-backdrop ${positionClass}`} onMouseDown={(event) => { if (event.target === event.currentTarget) setIsOpen(false); }}>
-          <section className="help-guide-panel" id="help-guide-panel" role="dialog" aria-modal="true" aria-labelledby="help-guide-title">
+          <section ref={panelRef} className="help-guide-panel" id="help-guide-panel" role="dialog" aria-modal="true" aria-labelledby="help-guide-title">
             <button className="help-guide-close" type="button" aria-label="Закрыть инструкцию" onClick={() => setIsOpen(false)}>×</button>
             <div className="help-guide-content">
               <p className="eyebrow">{content.eyebrow}</p>

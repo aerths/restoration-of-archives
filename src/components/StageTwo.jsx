@@ -14,11 +14,11 @@ import {
 import './StageTwo.css';
 
 const stageSteps = [
-  { kind: 'initial', name: 'Фотофиксация', number: '01', stageIndex: 0 },
-  { kind: 'cleaning', name: 'Очистка', number: '02', stageIndex: 1 },
-  { kind: 'drying', name: 'Сушка', number: '03', stageIndex: 2 },
-  { kind: 'final', name: 'Итоговый снимок', number: '04', stageIndex: 3 },
-  { kind: 'results', name: 'Сравнение', number: '05', stageIndex: 4 },
+  { kind: 'initial', name: 'Фотофиксация', number: '1', stageIndex: 0 },
+  { kind: 'cleaning', name: 'Очистка', number: '2', stageIndex: 1 },
+  { kind: 'drying', name: 'Сушка', number: '3', stageIndex: 2 },
+  { kind: 'final', name: 'Итоговый снимок', number: '4', stageIndex: 3 },
+  { kind: 'results', name: 'Сравнение', number: '5', stageIndex: 4 },
 ];
 const standardStepNames = stageSteps.filter((step) => step.kind !== 'results');
 const dryStepNames = stageSteps.filter((step) => step.kind !== 'drying' && step.kind !== 'results');
@@ -96,7 +96,7 @@ function ResultsStep({ sessions, onExit }) {
 
   return (
     <section className="stage2-results">
-      <p className="eyebrow">Этап 2 · завершён</p>
+      <p className="eyebrow">Архив · этап 2 · итоговое сравнение</p>
       <h2>Итоги реставрации</h2>
       <p className="results-intro">Сравните исходное состояние каждого документа с результатом. Передвигайте разделитель на изображении.</p>
       <div className="results-document-carousel" aria-label="Сравнение документов">

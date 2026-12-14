@@ -1,2 +1,17 @@
-<?xml version="1.0" encoding="utf-8"?><!-- Скачано с сайта svg4.ru / Downloaded from svg4.ru -->
-<svg width="32" height="32" fill="#000000" viewBox="0 0 32 32" id="icon" xmlns="http://www.w3.org/2000/svg"><defs><style>.cls-1{fill:none;}</style></defs><title>scalpel</title><path d="M28.83,5.17a4.1,4.1,0,0,0-5.66,0L.34,28H9.59a5,5,0,0,0,3.53-1.46L28.83,10.83a4,4,0,0,0,0-5.66ZM12.29,18.88l2.09-2.09,2.83,2.83-2.09,2.09Zm-.58,6.24A3,3,0,0,1,9.59,26H5.17l5.71-5.71,2.83,2.83ZM27.41,9.41l-8.79,8.8-2.83-2.83,8.8-8.79a2,2,0,0,1,2.82,0,2,2,0,0,1,0,2.82Z"/><rect id="_Transparent_Rectangle_" data-name="&lt;Transparent Rectangle&gt;" class="cls-1" width="32" height="32"/></svg>
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="blade" x1="11" y1="51" x2="51" y2="11" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#B8D9E8"/>
+      <stop offset="0.55" stop-color="#F5FCFF"/>
+      <stop offset="1" stop-color="#83B8D5"/>
+    </linearGradient>
+    <linearGradient id="handle" x1="20" y1="45" x2="52" y2="13" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3A72C8"/>
+      <stop offset="1" stop-color="#67C4F2"/>
+    </linearGradient>
+  </defs>
+  <path d="M7 56L39.5 23.5L46 30L13.5 62.5C11.7 64.3 8.8 64.3 7 62.5C5.2 60.7 5.2 57.8 7 56Z" fill="url(#blade)" stroke="#2D506D" stroke-width="1.5"/>
+  <path d="M37.8 22.2L51.2 8.8C53.3 6.7 56.7 6.7 58.8 8.8L61.2 11.2C63.3 13.3 63.3 16.7 61.2 18.8L47.8 32.2L37.8 22.2Z" fill="url(#handle)" stroke="#254A8A" stroke-width="1.5"/>
+  <path d="M43.2 16.8L53.2 26.8" stroke="#BDEBFF" stroke-width="2" stroke-linecap="round"/>
+  <path d="M48 12L57 21" stroke="#DDF7FF" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>
+</svg>
