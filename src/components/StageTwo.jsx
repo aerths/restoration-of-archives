@@ -338,7 +338,7 @@ export default function StageTwo({ results, onBack, onExit }) {
         >
           {stageSteps.map(({ name, number }, index) => (
             <li className={`${index === progressStageIndex ? 'is-current' : ''} ${index < progressStageIndex ? 'is-complete' : ''}`} key={name}>
-              <span>{number}</span>
+              <span>{index < progressStageIndex ? '✓' : number}</span>
               <small>{name}</small>
             </li>
           ))}

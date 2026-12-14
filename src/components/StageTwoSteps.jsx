@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
 import repairTools from '../data/repair-tools.js';
 import restartImage from '../images/restartimg.jpg';
+import filterPaperIcon from '../icons/filter_paper.svg';
+import hairDryerIcon from '../icons/hair_draer.svg';
+import electricIronIcon from '../icons/el_iron.svg';
+
 const dryingToolIcons = {
-  blotter: '📦',
-  dryer: '💨',
-  iron: '♨️',
+  blotter: filterPaperIcon,
+  dryer: hairDryerIcon,
+  iron: electricIronIcon,
 };
 
 const dryKinds = ['dust', 'dirt', 'crust'];
@@ -25,6 +29,7 @@ const damageExplanations = {
 export function DefectMarker({ damage, onClick, onHover, onDrop, isExplanationOpen, onToggleExplanation, suppressExplanation = false }) {
   const [left, top] = damage.position || [50, 50];
   const isRemoved = damage.status === 'removed';
+  const isFullyRepaired = Boolean(damage.repaired);
 
   return (
     <button
@@ -47,7 +52,7 @@ export function DefectMarker({ damage, onClick, onHover, onDrop, isExplanationOp
         onDrop(event.dataTransfer.getData('text/plain'), damage.id);
       }}
     >
-      <span aria-hidden="true">{isRemoved ? '✓' : ''}</span>
+      <span aria-hidden="true">{isFullyRepaired ? '✓' : ''}</span>
     </button>
   );
 }
@@ -354,7 +359,9 @@ export function DryingStep({ onWrongTool, onDryComplete }) {
             <img className="drying-document-image" src={restartImage} alt="Мокрый архивный документ" />
             <span className="drying-wet-overlay" aria-hidden="true" />
             {weightPhase !== 'hidden' && (
-              <span className={`drying-placed-weight ${weightPhase === 'leaving' ? 'is-leaving' : ''}`} aria-label="Фильтровальная бумага с грузом">📦</span>
+              <span className={`drying-placed-weight ${weightPhase === 'leaving' ? 'is-leaving' : ''}`} aria-label="Фильтровальная бумага с грузом">
+                <img src={filterPaperIcon} alt="" />
+              </span>
             )}
           </article>
         </div>
@@ -376,7 +383,7 @@ export function DryingStep({ onWrongTool, onDryComplete }) {
                   setHeldTool({ toolId: tool.id, x: event.clientX, y: event.clientY });
                 }}
               >
-                <span className="drying-tool-icon" aria-hidden="true">{dryingToolIcons[tool.id]}</span>
+                <span className="drying-tool-icon" aria-hidden="true"><img src={dryingToolIcons[tool.id]} alt="" /></span>
                 <span className="drying-tool-copy">
                   <strong>{tool.name === 'Фильтровальная бумага с грузом' ? 'Фильтровальная бумага' : tool.name}</strong>
                   {tool.id === 'blotter' && <small className="drying-tool-subtitle">с грузом</small>}
@@ -393,7 +400,7 @@ export function DryingStep({ onWrongTool, onDryComplete }) {
         if (!tool) return null;
         return (
           <span className="held-tool-cursor" aria-hidden="true" style={{ left: heldTool.x, top: heldTool.y }}>
-            {dryingToolIcons[tool.id]}
+            <img src={dryingToolIcons[tool.id]} alt="" />
           </span>
         );
       })()}
@@ -418,7 +425,7 @@ export function FinalPhotoStep({ session, onCapture }) {
           title="Итоговый снимок сохранён"
           description="Работа с этим документом завершена. Продолжите, чтобы перейти к следующему документу."
         />
-        <div className="final-photo-prompt">
+        <div className="final-photo-prompt is-snapshot-saved">
           <div className={`snapshot-flash-frame ${isFlashActive ? 'is-flashing' : ''}`}>
             <DocumentCanvas document={session.document} damages={session.damages} cleanImage={session.cleanImg} />
             <span className="snapshot-flash" aria-hidden="true" />
@@ -441,7 +448,7 @@ export function FinalPhotoStep({ session, onCapture }) {
         title="Сохраните результат реставрации"
         description="Сделайте итоговый снимок. Сравнение с исходным состоянием будет доступно в конце игры."
       />
-      <div className="final-photo-prompt">
+        <div className="final-photo-prompt is-snapshot-pending">
         <div className={`snapshot-flash-frame ${isFlashActive ? 'is-flashing' : ''}`}>
           <DocumentCanvas document={session.document} damages={session.damages} cleanImage={session.cleanImg} />
           <span className="snapshot-flash" aria-hidden="true" />

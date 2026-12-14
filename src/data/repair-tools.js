@@ -1,8 +1,8 @@
 import brushIcon from '../icons/kistochka.svg';
 import eraserIcon from '../icons/lastik.svg';
-import scalpelIcon from '../icons/scalpel.svg';
+import scalpelIcon from '../icons/knife.svg';
 import waterClothIcon from '../icons/salfetka.svg';
-import tweezersIcon from '../images/pincet.jpg';
+import tweezersIcon from '../icons/pincet.svg';
 import japanesePaperIcon from '../icons/paper_japan.svg';
 
 const repairTools = [
