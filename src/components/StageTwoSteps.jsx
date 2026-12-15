@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import repairTools from '../data/repair-tools.js';
 import restartImage from '../images/restartimg.jpg';
-import filterPaperIcon from '../icons/filter_paper.svg';
-import hairDryerIcon from '../icons/hair_draer.svg';
-import electricIronIcon from '../icons/el_iron.svg';
+import filterPaperIcon from '../icons/filter_paper.png';
+import hairDryerIcon from '../icons/hair_draer.png';
+import electricIronIcon from '../icons/el_iron.png';
 import cameraIcon from '../icons/photoapparat.svg';
 
 const dryingToolIcons = {
