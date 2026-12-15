@@ -96,9 +96,8 @@ function ResultsStep({ sessions, onExit }) {
 
   return (
     <section className="stage2-results">
-      <p className="eyebrow">Архив · этап 2 · итоговое сравнение</p>
+      <p className="eyebrow">Этап 2 · итоговое сравнение</p>
       <h2>Итоги реставрации</h2>
-      <p className="results-intro">Сравните исходное состояние каждого документа с результатом. Передвигайте разделитель на изображении.</p>
       <div className="results-document-carousel" aria-label="Сравнение документов">
         <div className="results-document-list" aria-live="polite">
           {activeSession && (
@@ -136,7 +135,6 @@ export default function StageTwo({ results, onBack, onExit }) {
   const [sessions, setSessions] = useState(() => results.map(createSession));
   const [activeDocument, setActiveDocument] = useState(0);
   const [stepIndex, setStepIndex] = useState(0);
-  const [selectedTool, setSelectedTool] = useState(null);
   const [heldTool, setHeldTool] = useState(null);
   const lastHoveredDamageId = useRef(null);
   const session = sessions[activeDocument];
@@ -179,7 +177,8 @@ export default function StageTwo({ results, onBack, onExit }) {
     updateSession((current) => {
       const target = current.damages.find((damage) => damage.id === damageId);
       if (!target || target.status === 'removed') return current;
-      if (effect.prepares === target.kind && target.status === 'active') {
+      const toolAllowed = toolId !== 'water-cloth' || current.strategy === 'water';
+      if (toolAllowed && effect.prepares === target.kind && target.status === 'active') {
         return {
           ...current,
           correctActions: current.correctActions + 1,
@@ -189,7 +188,7 @@ export default function StageTwo({ results, onBack, onExit }) {
         };
       }
 
-      const matches = effect.removes?.includes(target.kind)
+      const matches = toolAllowed && effect.removes?.includes(target.kind)
         && (!effect.requires || target.status === effect.requires);
       if (matches) {
         return {
@@ -215,7 +214,6 @@ export default function StageTwo({ results, onBack, onExit }) {
     const target = session?.damages.find((damage) => damage.id === damageId);
     const phase = target && dryKinds.includes(target.kind) ? 'dry' : 'paper';
     recordToolAction(phase, toolId, damageId);
-    setSelectedTool(null);
   };
 
   const handleHeldToolPointerUp = (event) => {
@@ -228,7 +226,6 @@ export default function StageTwo({ results, onBack, onExit }) {
     lastHoveredDamageId.current = null;
   };
 
-  const selectTool = (toolId) => setSelectedTool((current) => current === toolId ? null : toolId);
   const startHoldingTool = (toolId, event) => {
     lastHoveredDamageId.current = null;
     setHeldTool({ toolId, x: event.clientX, y: event.clientY });
@@ -274,7 +271,6 @@ export default function StageTwo({ results, onBack, onExit }) {
   }[currentStep?.kind];
 
   const advanceStep = () => {
-    setSelectedTool(null);
     if (stepIndex === finalPhotoStepIndex) {
         if (activeDocument < sessions.length - 1) {
           setActiveDocument((current) => current + 1);
@@ -310,7 +306,6 @@ export default function StageTwo({ results, onBack, onExit }) {
         return restarted;
       })() : item
     )));
-    setSelectedTool(null);
     setHeldTool(null);
     lastHoveredDamageId.current = null;
   };
@@ -350,13 +345,13 @@ export default function StageTwo({ results, onBack, onExit }) {
       ) : (
         <>
           {stepIndex === 0 && <InitialPhotoStep session={session} onCapture={captureOriginal} />}
-          {currentStep?.kind === 'cleaning' && <CleaningStep session={session} selectedTool={selectedTool} heldToolId={heldTool?.toolId} isToolHeld={Boolean(heldTool)} onHeldDamageHover={(damageId) => { lastHoveredDamageId.current = damageId; }} onSelectTool={selectTool} onToolPointerDown={startHoldingTool} onApplyTool={applyCleaningTool} />}
+          {currentStep?.kind === 'cleaning' && <CleaningStep session={session} heldToolId={heldTool?.toolId} isToolHeld={Boolean(heldTool)} onHeldDamageHover={(damageId) => { lastHoveredDamageId.current = damageId; }} onToolPointerDown={startHoldingTool} onApplyTool={applyCleaningTool} />}
           {currentStep?.kind === 'drying' && <DryingStep onWrongTool={damageFromDrying} onDryComplete={markDried} />}
           {stepIndex === finalPhotoStepIndex && <FinalPhotoStep session={session} onCapture={captureFinal} />}
           
           {!isResults && (
             <footer className={`stage2-action-bar ${stepIndex === 0 ? 'first-step-action-bar' : ''} ${currentStep?.kind === 'drying' && session.dried ? 'is-drying-complete' : ''}`}>
-              <span>Этап {stepNames[stepIndex].number} из 05 · документ {activeDocument + 1} из {sessions.length}</span>
+              <span>Шаг {stepNames[stepIndex].number} из 5 · документ {activeDocument + 1} из {sessions.length}</span>
               <button className="archive-button" type="button" disabled={!canContinue || documentIsFailed} onClick={advanceStep}>
                 {stepIndex === finalPhotoStepIndex
                   ? activeDocument < sessions.length - 1 ? 'К следующему документу' : 'К итоговому сравнению'

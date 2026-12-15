@@ -4,6 +4,7 @@ import restartImage from '../images/restartimg.jpg';
 import filterPaperIcon from '../icons/filter_paper.svg';
 import hairDryerIcon from '../icons/hair_draer.svg';
 import electricIronIcon from '../icons/el_iron.svg';
+import cameraIcon from '../icons/photoapparat.svg';
 
 const dryingToolIcons = {
   blotter: filterPaperIcon,
@@ -130,20 +131,18 @@ export function DocumentCanvas({
   );
 }
 
-export function ToolPalette({ tools, selectedTool, onSelect, onToolPointerDown, disabledTools = [] }) {
+export function ToolPalette({ tools, onToolPointerDown, disabledTools = [] }) {
   return (
     <div className="tool-palette cleaning-tool-palette" aria-label="Инструменты">
       {tools.map((tool) => {
         const disabled = disabledTools.includes(tool.id);
         return (
           <button
-            className={`tool-card tool-${tool.id} ${selectedTool === tool.id ? 'is-selected' : ''} ${disabled ? 'is-disabled' : ''}`}
+            className={`tool-card tool-${tool.id} ${disabled ? 'is-disabled' : ''}`}
             key={tool.id}
             type="button"
             draggable={!disabled}
             disabled={disabled}
-            aria-pressed={selectedTool === tool.id}
-            onClick={() => onSelect(tool.id)}
             onPointerDown={(event) => onToolPointerDown?.(tool.id, event)}
             onDragStart={(event) => {
               event.dataTransfer.setData('text/plain', tool.id);
@@ -164,7 +163,7 @@ export function ToolPalette({ tools, selectedTool, onSelect, onToolPointerDown, 
 function StepHeading({ eyebrow, title, description }) {
   return (
     <div className="step-heading">
-      <p className="eyebrow">Архив · {eyebrow}</p>
+      <p className="eyebrow">{eyebrow}</p>
       <h2>{title}</h2>
       <p>{description}</p>
     </div>
@@ -199,9 +198,10 @@ export function InitialPhotoStep({ session, onCapture }) {
             <span className="snapshot-flash" aria-hidden="true" />
           </div>
           <div className="photo-panel-footer">
-            <p className="canvas-caption">{session.document.title}</p>
+            <p className="canvas-caption">Документ: {session.document.title}</p>
             <button className="archive-button" type="button" onClick={captureSnapshot} disabled={Boolean(session.originalSnapshot)}>
-              {session.originalSnapshot ? 'Снимок сохранён' : 'Сделать снимок'}
+              {!session.originalSnapshot && <img className="photo-button-icon" src={cameraIcon} alt="" />}
+              {session.originalSnapshot ? 'Снимок сохранён' : 'Сфотографировать'}
             </button>
           </div>
         </div>
@@ -210,9 +210,8 @@ export function InitialPhotoStep({ session, onCapture }) {
   );
 }
 
-export function CleaningStep({ session, selectedTool, heldToolId, isToolHeld, onHeldDamageHover, onSelectTool, onApplyTool, onToolPointerDown }) {
+export function CleaningStep({ session, heldToolId, isToolHeld, onHeldDamageHover, onApplyTool, onToolPointerDown }) {
   const tools = repairTools.filter((tool) => tool.effects.dry || tool.effects.paper);
-  const disabledTools = session.strategy !== 'water' ? ['water-cloth'] : [];
   const remaining = session.damages.filter((damage) => (dryKinds.includes(damage.kind) || paperKinds.includes(damage.kind)) && damage.status !== 'removed');
 
   return (
@@ -228,8 +227,6 @@ export function CleaningStep({ session, selectedTool, heldToolId, isToolHeld, on
             damages={session.damages}
             cleanImage={session.cleanImg}
             interactive
-            selectedTool={selectedTool}
-            onDamageClick={(damageId) => !isToolHeld && selectedTool && onApplyTool(selectedTool, damageId)}
             onDamageHover={(damageId) => {
               if (!isToolHeld || !heldToolId) return;
               onHeldDamageHover(damageId);
@@ -244,8 +241,7 @@ export function CleaningStep({ session, selectedTool, heldToolId, isToolHeld, on
         </div>
         <aside className="tool-side-panel">
           <h3>Инструменты</h3>
-          <ToolPalette tools={tools} selectedTool={selectedTool} onSelect={onSelectTool} onToolPointerDown={onToolPointerDown} disabledTools={disabledTools} />
-          {session.strategy !== 'water' && <p className="warning-note compact-note">Влажная салфетка недоступна при сухой обработке.</p>}
+          <ToolPalette tools={tools} onToolPointerDown={onToolPointerDown} />
           <p className="interaction-hint">Зажмите инструмент и наведите его на соответствующее повреждение.</p>
         </aside>
       </div>
@@ -257,7 +253,6 @@ export function DryingStep({ onWrongTool, onDryComplete }) {
   const [drying, setDrying] = useState(false);
   const [isComplete, setIsComplete] = useState(false);
   const [weightPhase, setWeightPhase] = useState('hidden');
-  const [selectedTool, setSelectedTool] = useState(null);
   const [heldTool, setHeldTool] = useState(null);
   const [isDragOver, setIsDragOver] = useState(false);
   const [errorAnimation, setErrorAnimation] = useState(0);
@@ -307,7 +302,6 @@ export function DryingStep({ onWrongTool, onDryComplete }) {
 
   const useTool = (toolId) => {
     if (drying || isComplete) return;
-    setSelectedTool(null);
     if (toolId === 'blotter') {
       setWeightPhase('placed');
       setDrying(true);
@@ -322,14 +316,6 @@ export function DryingStep({ onWrongTool, onDryComplete }) {
     if (heldTool) return;
     setIsDragOver(false);
     useTool(event.dataTransfer.getData('text/plain'));
-  };
-
-  const activateDocument = (event) => {
-    if (event.type === 'keydown') {
-      if (event.key !== 'Enter' && event.key !== ' ') return;
-      event.preventDefault();
-    }
-    if (selectedTool) useTool(selectedTool);
   };
 
   return (
@@ -349,11 +335,8 @@ export function DryingStep({ onWrongTool, onDryComplete }) {
             if (!event.currentTarget.contains(event.relatedTarget)) setIsDragOver(false);
           }}
           onDrop={dropTool}
-          onClick={activateDocument}
-          onKeyDown={activateDocument}
-          role="button"
-          tabIndex={0}
-          aria-label="Рабочий стол с мокрым документом. Перетащите сюда инструмент или выберите его и нажмите на документ."
+          role="region"
+          aria-label="Рабочий стол с мокрым документом. Перетащите сюда инструмент."
         >
           <article className={`drying-document ${drying ? 'is-drying' : ''} ${isComplete ? 'is-dry' : ''} ${errorAnimation ? 'has-error' : ''}`} key={errorAnimation}>
             <img className="drying-document-image" src={restartImage} alt="Мокрый архивный документ" />
@@ -370,13 +353,11 @@ export function DryingStep({ onWrongTool, onDryComplete }) {
           <div className="drying-tool-palette">
             {tools.map((tool) => (
               <button
-                className={`drying-tool-card ${selectedTool === tool.id ? 'is-selected' : ''}`}
+                className="drying-tool-card"
                 key={tool.id}
                 type="button"
                 draggable={false}
                 disabled={drying || isComplete}
-                aria-pressed={selectedTool === tool.id}
-                onClick={() => setSelectedTool(tool.id)}
                 onPointerDown={(event) => {
                   if (drying || isComplete) return;
                   event.preventDefault();
@@ -445,8 +426,7 @@ export function FinalPhotoStep({ session, onCapture }) {
     <section className="restoration-step">
       <StepHeading
         eyebrow="Шаг 4 · итоговая фотофиксация"
-        title="Сохраните результат реставрации"
-        description="Сделайте итоговый снимок. Сравнение с исходным состоянием будет доступно в конце игры."
+        title="Сохраните результат реставрации" 
       />
         <div className="final-photo-prompt is-snapshot-pending">
         <div className={`snapshot-flash-frame ${isFlashActive ? 'is-flashing' : ''}`}>
@@ -457,7 +437,7 @@ export function FinalPhotoStep({ session, onCapture }) {
           <p className="card-kicker">После реставрации</p>
           <h3>{session.document.title}</h3>
           <p>На изображении останутся только необработанные дефекты и следы ошибок.</p>
-          <button className="archive-button" type="button" onClick={captureSnapshot}>Сделать итоговый снимок</button>
+          <button className="archive-button" type="button" onClick={captureSnapshot}><img className="photo-button-icon" src={cameraIcon} alt="" />Сфотографировать</button>
         </div>
       </div>
     </section>

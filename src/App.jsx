@@ -263,7 +263,7 @@ function Workbench({ selectedDocuments, onBack }) {
   return (
     <main className="workbench page-shell" onContextMenu={(event) => event.preventDefault()}>
       <header className="page-header workbench-header">
-        <p className="eyebrow">Архив · этап 1 · подготовка среды</p>
+        <p className="eyebrow">Этап 1 · подготовка среды</p>
         <h1>Настройка условий хранения</h1>
       </header>
       {selectedDocuments.length ? <section className="restoration-grid" aria-label="Документы на реставрацию">
@@ -311,7 +311,7 @@ function Game() {
   return (
     <main className="page-shell document-selection-page" onContextMenu={(event) => event.preventDefault()}>
       <header className="page-header">
-        <p className="eyebrow">Архив · первичный осмотр</p>
+        <p className="eyebrow">Архив · Подготовительный этап</p>
         <h1>Реставрация архивных документов</h1>
         {/* <p className="intro">Выберите для реставрации документы №2 и №5. Остальные документы можно оставить.</p> */}
       </header>

@@ -20,7 +20,7 @@ const documents = [
   {
     id: 3,
     title: 'Выписка из архивного документа',
-    category: 'сверхценный',
+    category: 'особо ценный',
     paperType: 'тряпичная',
     condition: 'хорошее',
     img: './src/images/cool-docx.jpg',
@@ -40,7 +40,7 @@ const documents = [
     title: 'Свидетельство о браке в XX веке',
     category: 'ценный',
     paperType: 'старая плотная',
-    condition: 'крайне неудовлетворительное',
+    condition: 'неудовлетворительное',
     img: './src/images/bad_doc_five.jpg',
     description: 'Документ Министерства внутренних дел Российской Империи.',
   },

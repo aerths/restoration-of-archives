@@ -884,7 +884,7 @@ h1 {
 .archive-button,
 .continue-button {
     border: 1px solid #5ceaff;
-    border-radius: 10px;
+    border-radius: 30px;
     background: linear-gradient(135deg, #1577c7, #0c368b);
     color: #f4fdff;
     box-shadow: 0 0 14px #00cfff44 inset, 0 0 10px #00cfff2b;
@@ -924,7 +924,8 @@ h1 {
 .action-bar,
 
 .stage2-action-bar {
-    border-top: 1px solid #62eaffaa;
+    border: 1px solid #62eaff;
+    border-image: none;
     background: #03142beF;
     box-shadow: 0 -8px 25px #02081799;
 }
@@ -1117,9 +1118,15 @@ h1 {
 
 .document-modal-window .document-info {
     flex: 0 0 auto;
+    width: 85%;
+    min-width: 0;
     max-height: 42%;
     margin-bottom: 0;
     overflow-y: auto;
+}
+
+.document-modal-window .document-info dl > div {
+    white-space: nowrap;
 }
 
 .document-modal-window .modal-image {
