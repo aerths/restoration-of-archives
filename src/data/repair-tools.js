@@ -80,7 +80,7 @@ const repairTools = [
     id: 'dryer',
     name: 'Фен',
     symbol: 'Ф',
-    description: 'Быстрая сушка вызывает деформацию',
+    description: 'Позволяет быстро высушить документ',
     effects: {
       drying: { correct: false, errorDamage: 'деформация от фена' },
     },
@@ -89,7 +89,7 @@ const repairTools = [
     id: 'iron',
     name: 'Утюг',
     symbol: 'У',
-    description: 'Нагрев повреждает бумагу',
+    description: 'Позволяет высушить документ с нагреванием',
     effects: {
       drying: { correct: false, errorDamage: 'деформация от утюга' },
     },

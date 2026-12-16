@@ -21,7 +21,6 @@ const stageTwoDocuments = [
       { id: 'glue-1', kind: 'glue', name: 'Засохший клей', position: [19, 80], affectsText: false },
       { id: 'thread-1', kind: 'thread', name: 'Торчащая нитка', position: [84, 73], affectsText: false },
       { id: 'tear-1', kind: 'tear', name: 'Разрыв', position: [51, 58], affectsText: true },
-      { id: 'loss-1', kind: 'loss', name: 'Утрата бумаги', position: [91, 18], affectsText: true },
     ],
   },
   {

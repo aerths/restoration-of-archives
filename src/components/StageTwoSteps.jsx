@@ -322,7 +322,7 @@ export function DryingStep({ onWrongTool, onDryComplete }) {
     <section className="restoration-step drying-restoration-step">
       <StepHeading
         eyebrow="Шаг 3 · сушка"
-        title="Высушите документ без нагрева"
+        title="Высушите документ без нагрева и деформаций"
       />
       {errorAnimation > 0 && <span className="drying-error-flash" key={errorAnimation} aria-hidden="true" />}
       <div className="drying-layout">
@@ -367,7 +367,7 @@ export function DryingStep({ onWrongTool, onDryComplete }) {
                 <span className="drying-tool-icon" aria-hidden="true"><img src={dryingToolIcons[tool.id]} alt="" /></span>
                 <span className="drying-tool-copy">
                   <strong>{tool.name === 'Фильтровальная бумага с грузом' ? 'Фильтровальная бумага' : tool.name}</strong>
-                  {tool.id === 'blotter' && <small className="drying-tool-subtitle">с грузом</small>}
+                  {tool.id === 'blotter' && <small className="drying-tool-subtitle"></small>}
                   <small className="drying-tool-description">{tool.description}</small>
                 </span>
               </button>

@@ -717,6 +717,10 @@
     color: #fff8e9;
 }
 
+.defect-marker {
+    border-color: #3b281b !important;
+}
+
 .damage-legend {
     margin-top: 20px;
     padding: 15px;
@@ -2282,6 +2286,10 @@
     flex: 1 1 auto;
     min-height: 0;
     grid-template-rows: minmax(0, 1fr);
+}
+
+.final-photo-prompt > .snapshot-flash-frame {
+    align-self: center;
 }
 
 /* Дополнительный воздух на первом шаге без увеличения высоты экрана. */
