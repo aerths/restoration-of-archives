@@ -193,7 +193,7 @@ export function InitialPhotoStep({ session, onCapture }) {
             <DocumentCanvas
               document={session.document}
               damages={damageList}
-              image={session.originalSnapshot?.image}
+              image={session.originalSnapshot?.image || session.initialPhotoImage}
             />
             <span className="snapshot-flash" aria-hidden="true" />
           </div>
@@ -391,6 +391,11 @@ export function DryingStep({ onWrongTool, onDryComplete }) {
 
 export function FinalPhotoStep({ session, onCapture }) {
   const [isFlashActive, setIsFlashActive] = useState(false);
+  const finalImage = session.finalSnapshot?.image
+    || session.finalPhotoImage
+    || session.cleanImg
+    || session.document.img;
+  const remainingDamages = session.damages.filter((damage) => damage.status !== 'removed');
 
   const captureSnapshot = () => {
     setIsFlashActive(true);
@@ -408,7 +413,7 @@ export function FinalPhotoStep({ session, onCapture }) {
         />
         <div className="final-photo-prompt is-snapshot-saved">
           <div className={`snapshot-flash-frame ${isFlashActive ? 'is-flashing' : ''}`}>
-            <DocumentCanvas document={session.document} damages={session.damages} cleanImage={session.cleanImg} />
+            <DocumentCanvas document={session.document} damages={remainingDamages} image={finalImage} />
             <span className="snapshot-flash" aria-hidden="true" />
           </div>
           <div>
@@ -427,10 +432,10 @@ export function FinalPhotoStep({ session, onCapture }) {
       <StepHeading
         eyebrow="Шаг 4 · итоговая фотофиксация"
         title="Сохраните результат реставрации" 
-      />
+        />
         <div className="final-photo-prompt is-snapshot-pending">
         <div className={`snapshot-flash-frame ${isFlashActive ? 'is-flashing' : ''}`}>
-          <DocumentCanvas document={session.document} damages={session.damages} cleanImage={session.cleanImg} />
+          <DocumentCanvas document={session.document} damages={remainingDamages} image={finalImage} />
           <span className="snapshot-flash" aria-hidden="true" />
         </div>
         <div>

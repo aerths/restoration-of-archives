@@ -1,3 +1,6 @@
+import badDocFiveImage from '../images/bad_doc_five.jpg';
+import restoredDocFiveImage from '../images/zags_5.jpg';
+
 const stageTwoDocuments = [
   {
     id: 1,
@@ -51,7 +54,9 @@ const stageTwoDocuments = [
   },
   {
     id: 5,
-    cleanImg: './src/images/zags_5.jpg',
+    initialPhotoImage: badDocFiveImage,
+    finalPhotoImage: restoredDocFiveImage,
+    cleanImg: restoredDocFiveImage,
     damages: [
       { id: 'dust-1', kind: 'dust', name: 'Пыль', position: [23, 23], affectsText: true },
       { id: 'dirt-1', kind: 'dirt', name: 'Загрязнение', position: [79, 45], affectsText: true },

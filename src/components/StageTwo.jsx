@@ -43,6 +43,8 @@ function createSession(result) {
   return {
     document: result.document,
     cleanImg: documentData?.cleanImg || null,
+    initialPhotoImage: documentData?.initialPhotoImage || null,
+    finalPhotoImage: documentData?.finalPhotoImage || null,
     damages: [...originalDamages, ...inheritedDamages],
     originalSnapshot: null,
     finalSnapshot: null,
@@ -74,8 +76,6 @@ function BeforeAfterSlider({ session }) {
           <img className="comparison-slider-image" src={session.cleanImg || session.finalSnapshot.image} alt={`После реставрации: ${session.document.title}`} />
         )}
       </div>
-      <span className="comparison-slider-label before-label">До</span>
-      <span className="comparison-slider-label after-label">После</span>
       <span className="comparison-slider-divider" style={{ left: `${position}%` }} aria-hidden="true"><span>↔</span></span>
       <input
         className="comparison-slider-control"
@@ -234,7 +234,7 @@ export default function StageTwo({ results, onBack, onExit }) {
   const captureOriginal = () => updateSession((current) => ({
     ...current,
     originalSnapshot: {
-      image: current.document.img,
+      image: current.initialPhotoImage || current.document.img,
       damages: current.damages.filter((damage) => damage.status !== 'removed').map((damage) => ({ ...damage })),
     },
   }));
@@ -242,7 +242,7 @@ export default function StageTwo({ results, onBack, onExit }) {
   const captureFinal = () => updateSession((current) => ({
     ...current,
       finalSnapshot: {
-        image: current.document.id === 5 ? current.cleanImg : current.document.img,
+        image: current.finalPhotoImage || current.cleanImg || current.document.img,
         damages: current.damages.map((damage) => ({ ...damage })),
     },
   }));
